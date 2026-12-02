@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easy Loot Tables</title>
+  <meta name="description" content="Sort and balance the loot systems of your game, tier-list style.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='17' rx='3' fill='%23d4a020'/%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8z' fill='%23e8b830'/%3E%3Crect x='3' y='14' width='26' height='3' fill='%238a5a12'/%3E%3Crect x='13' y='13' width='6' height='7' rx='1' fill='%23fff3c4'/%3E%3C/svg%3E">
+  <script>
+    // Apply the saved theme before first paint (no flash). No saved choice = follow the system.
+    try { var t = localStorage.getItem('elt-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="loading">
+  <header id="topbar" class="topbar">
+    <div class="brand" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="26" height="26"><rect x="3" y="11" width="26" height="17" rx="3" fill="#d4a020"/><path d="M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8z" fill="#e8b830"/><rect x="3" y="14" width="26" height="3" fill="#8a5a12"/><rect x="13" y="13" width="6" height="7" rx="1" fill="#fff3c4"/></svg>
+      <span class="brand-name">Easy Loot Tables</span>
+    </div>
+    <button class="proj-btn" data-action="projects"><span id="projectName">…</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="status" class="status" aria-live="polite"></div>
+    <span class="spacer"></span>
+    <div class="tb-group">
+      <button id="btnUndo" class="icon-btn" data-action="undo" aria-label="Undo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+      <button id="btnRedo" class="icon-btn" data-action="redo" aria-label="Redo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></svg></button>
+    </div>
+    <button class="btn" data-action="save" title="Save now and create a snapshot (Ctrl+S)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span class="lbl">Save</span></button>
+    <button class="btn" data-action="backups" title="Backups and snapshots"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg><span class="lbl">Backups</span></button>
+    <button class="btn" data-action="import" title="Import a JSON export or project file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span class="lbl">Import</span></button>
+    <button class="btn" data-action="export" title="Export to JSON, CSV or Markdown"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span class="lbl">Export</span></button>
+    <button id="btnTheme" class="icon-btn" data-action="theme" aria-label="Toggle dark mode"></button>
+  </header>
+
+  <nav id="tabs" class="tabs" role="tablist">
+    <button role="tab" data-tab="items">Items <span class="count"></span></button>
+    <button role="tab" data-tab="mobs">Mobs <span class="count"></span></button>
+    <button role="tab" data-tab="structures">Structures <span class="count"></span></button>
+    <button role="tab" data-tab="biomes">Biomes <span class="count"></span></button>
+    <button role="tab" data-tab="crafting">Crafting <span class="count"></span></button>
+    <button role="tab" data-tab="balance" class="tab-balance">Balance <span class="count"></span></button>
+    <span class="spacer"></span>
+    <button class="tab-link" data-action="categories" onclick="openCategoriesDialog()">Categories</button>
+    <button class="tab-link" onclick="openProjectSettings()">Project settings</button>
+  </nav>
+
+  <div id="filterbar" class="filterbar"></div>
+
+  <main class="main">
+    <section id="board" class="board" aria-label="Tier board"></section>
+    <aside id="panel" class="panel" aria-label="Details"></aside>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/io.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ui-board.js"></script>
+  <script src="js/ui-panel.js"></script>
+  <script src="js/ui-crafting.js"></script>
+  <script src="js/ui-dialogs.js"></script>
+</body>
+</html>
