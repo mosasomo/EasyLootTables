@@ -129,4 +129,4 @@ docs/fling-drag.md    spec of the drag / throw feel, detailed enough to rebuild 
 
 ## Support
 
-Easy Loot Tables is free. If it saves you time, you can support its development on [Ko-fi](https://ko-fi.com/Dozy). ☕
+Easy Loot Tables is free. If it saves you time, you can support its development on [Ko-fi](https://ko-fi.com/Dozy). ☕ (I'm filthy poor)
