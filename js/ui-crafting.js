@@ -17,12 +17,11 @@ function craftTileHTML(it, target) {
   const isTarget = target && target.id === it.id;
   const isIng = target && target.recipe && target.recipe.ingredients.some(g => g.itemId === it.id);
   const hasRecipe = it.recipe && it.recipe.ingredients.length;
-  return `<div class="tile ctile ${isTarget ? 'is-sel' : ''} ${isIng ? 'is-ing' : ''}" draggable="true" data-citem="${esc(it.id)}" tabindex="0" role="button"
-      title="${esc(it.name)}\nClick: edit this item's recipe${target && !isTarget ? '\n+ button or drag right: add as ingredient' : ''}">
+  return `<div class="tile ctile ${isTarget ? 'is-sel' : ''} ${isIng ? 'is-ing' : ''}" draggable="false" data-citem="${esc(it.id)}" tabindex="0"
+      title="${esc(it.name)}\nDrag onto the crafting slot to edit its recipe${target && !isTarget ? '\nDrag or throw into Ingredients to add it' : ''}">
     <div class="pic">${pic}</div><div class="tname">${esc(it.name)}</div>
     <span class="cat-dot" style="--c:${esc(c ? c.color : '#8f9bab')}"></span>
     ${hasRecipe ? `<span class="craft-mark" title="Has a recipe">${icon('hammer')}</span>` : ''}
-    ${target && !isTarget ? `<button class="ctile-add" data-craft="add" data-id="${esc(it.id)}" title="Add as ingredient" tabindex="-1">${icon('plus')}</button>` : ''}
   </div>`;
 }
 
@@ -48,7 +47,7 @@ function craftViewHTML() {
 
   let main;
   if (!target) {
-    main = `<div class="craft-target empty" data-craft-drop="target">${icon('hammer')}<div><b>Choose an item to craft</b><br><span class="muted small">Click an item in the browser, or drag it here.</span></div></div>
+    main = `<div class="craft-target empty" data-craft-drop="target">${icon('hammer')}<div><b>Choose an item to craft</b><br><span class="muted small">Drag an item here from the browser.</span></div></div>
       <section class="craft-ings disabled"><header class="craft-h"><h3>Ingredients</h3></header>
         <div class="col-empty">Pick an item first, then add its ingredients here.</div></section>`;
   } else {
@@ -81,7 +80,7 @@ function craftViewHTML() {
             <button class="icon-btn" data-craft="remove" data-id="${esc(g.itemId)}" title="Remove ingredient">${icon('x')}</button>
           </div>`;
         }).join('')}</div>
-        <div class="dropzone">${icon('plus')}<span>Drag items here from the browser, or click <b>+</b> on an item.</span></div>
+        <div class="dropzone">${icon('plus')}<span>Drag items here from the browser — or give them a quick throw.</span></div>
         ${usedIn.length ? `<div class="craft-used"><span class="muted small">${esc(target.name)} is an ingredient of:</span> ${usedIn.map(u => `<button class="chip" data-craft="select" data-id="${esc(u.id)}">${miniPic(u)}${esc(u.name)}</button>`).join('')}</div>` : ''}
       </section>`;
   }
@@ -107,8 +106,8 @@ function craftSelect(id) {
   requestAnimationFrame(() => { const t = $(`.ctile[data-citem="${CSS.escape(id)}"]`); if (t) t.scrollIntoView({ block: 'nearest' }); });
 }
 
-function craftAddIngredient(itemId) {
-  const target = craftItem();
+function craftAddIngredient(itemId, targetId = craft.id) {
+  const target = targetId ? findEntity(state, 'items', targetId) : null;
   if (!target) { craftSelect(itemId); return; }
   if (itemId === target.id) { toast('An item can\'t be an ingredient of itself.', { type: 'warn', timeout: 2000 }); return; }
   const it = findEntity(state, 'items', itemId);
@@ -132,8 +131,7 @@ function initCrafting() {
     const target = craftItem();
     if (b) {
       const a = b.dataset.craft, id = b.dataset.id;
-      if (a === 'add') craftAddIngredient(id);
-      else if (a === 'select') craftSelect(id);
+      if (a === 'select') craftSelect(id);
       else if (a === 'close') { craft.id = null; renderBoard(); }
       else if (a === 'open-item') select('items', target.id, { switchTab: true, scroll: true });
       else if (a === 'remove' && target) {
@@ -147,15 +145,13 @@ function initCrafting() {
       }
       return;
     }
+    // Clicking a browser tile doesn't pick it: items must be dragged. Nudge the tile to say so.
     const t = e.target.closest('.ctile');
-    if (t) craftSelect(t.dataset.citem);
+    if (t) craftNudge(t);
   });
 
   el.addEventListener('keydown', e => {
     if (!on()) return;
-    const t = e.target.closest('.ctile');
-    if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); craftSelect(t.dataset.citem); }
-    if (t && e.key === '+') { e.preventDefault(); craftAddIngredient(t.dataset.citem); }
     if (e.key === 'Escape' && e.target.matches('input')) e.target.blur();
   });
 
@@ -180,36 +176,46 @@ function initCrafting() {
     }
   });
 
-  // Drag & drop: browser tiles onto the target slot (choose item) or the ingredients box (add ingredient).
-  el.addEventListener('dragstart', e => {
-    if (!on()) return;
-    const t = e.target.closest('.ctile');
-    if (!t) return;
-    drag = { kind: 'items', id: t.dataset.citem };
-    e.dataTransfer.setData('text/plain', `easy-loot:items:${drag.id}`);
-    e.dataTransfer.effectAllowed = 'copy';
-    requestAnimationFrame(() => t.classList.add('dragging'));
+  // Dragging & throwing tiles: js/fling.js
+  flingRegister({
+    tile: '.ctile',
+    when: on,
+    item: t => ({ kind: 'items', id: t.dataset.citem }),
+    tileFor: it => $(`.ctile[data-citem="${CSS.escape(it.id)}"]`),
+    zoneAt(x, y, d, under) {
+      const z = under.closest('[data-craft-drop]');
+      if (!z || (z.dataset.craftDrop === 'ings' && !craftItem())) return null;
+      return { el: z, type: z.dataset.craftDrop, tid: craft.id };
+    },
+    // A throw in any direction lands in Ingredients (or in the crafting slot while no recipe is open).
+    throwZone() {
+      const type = craftItem() ? 'ings' : 'target', el = $(`[data-craft-drop="${type}"]`);
+      return el && { el, type, tid: craft.id };
+    },
+    refuse: (z, d) => z.type === 'ings' && d.item.id === z.tid ? "An item can't be an ingredient of itself." : null,
+    dest(z, d) {
+      if (z.type === 'target') return flingDestAt(z.el.querySelector('.pic') || z.el.querySelector(':scope > .ic') || z.el, z.el);
+      const row = z.el.querySelector(`.ing[data-ing="${CSS.escape(d.item.id)}"] .mini`);
+      return flingDestAt(row || z.el.querySelector('.dropzone') || z.el, z.el);
+    },
+    commit(z, d) {
+      if (z.type === 'target') craftSelect(d.item.id);
+      else if (findEntity(state, 'items', z.tid)) craftAddIngredient(d.item.id, z.tid);
+    },
+    popEl: (z, d) => z.type === 'target' ? $('.craft-target') : $(`.ing[data-ing="${CSS.escape(d.item.id)}"]`),
   });
-  el.addEventListener('dragover', e => {
-    if (!on() || !drag || drag.kind !== 'items') return;
-    const z = e.target.closest('[data-craft-drop]');
-    if (!z || (z.dataset.craftDrop === 'ings' && !craftItem())) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
-    $$('[data-craft-drop].drop-target').forEach(n => { if (n !== z) n.classList.remove('drop-target'); });
-    z.classList.add('drop-target');
-  });
-  el.addEventListener('dragleave', e => {
-    const z = e.target.closest('[data-craft-drop]');
-    if (z && !z.contains(e.relatedTarget)) z.classList.remove('drop-target');
-  });
-  el.addEventListener('drop', e => {
-    if (!on() || !drag || drag.kind !== 'items') return;
-    const z = e.target.closest('[data-craft-drop]');
-    if (!z) return;
-    e.preventDefault();
-    z.classList.remove('drop-target');
-    const id = drag.id;
-    if (z.dataset.craftDrop === 'target') craftSelect(id); else craftAddIngredient(id);
-  });
+}
+
+/* Clicking a browser tile doesn't pick it: items must be dragged (or thrown). */
+let craftHinted = false;
+
+function craftNudge(t) {
+  if (!reduceMotion.matches) {
+    t.animate([{ transform: 'none' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'none' }],
+      { duration: 380, easing: 'ease-out' });
+  }
+  if (!craftHinted) {
+    craftHinted = true;
+    toast(craftItem() ? 'Drag items onto the crafting slot to edit their recipe, or into Ingredients to add them.' : 'Drag an item onto the crafting slot to edit its recipe.', { timeout: 3500 });
+  }
 }

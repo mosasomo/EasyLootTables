@@ -2,7 +2,7 @@
 /* Shared constants and small helpers. Classic script (no modules) so the app runs from file://. */
 
 const APP_NAME = 'Easy Loot Tables';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '2.0.0';
 
 const KINDS = ['items', 'mobs', 'structures', 'biomes'];
 const SOURCE_KINDS = ['structures', 'mobs'];
@@ -147,6 +147,7 @@ const ICONS = {
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8M10 13h4"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
 };
 function icon(name, cls = '') {

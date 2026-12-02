@@ -354,13 +354,14 @@ async function deleteProjectById(id) {
 /* ---------- theme ---------- */
 
 function currentTheme() {
-  return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; // dark glass is the default look
 }
 function toggleTheme() {
   const next = currentTheme() === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('elt-theme', next); } catch {}
   renderTopbar();
+  if (ui.tab === 'settings') renderBoard();
 }
 
 /* ---------- top-level render ---------- */
@@ -416,13 +417,15 @@ function renderTabs() {
     b.setAttribute('aria-selected', t === ui.tab);
     const c = $('.count', b);
     if (t === 'balance') { c.textContent = problems || ''; c.classList.toggle('warn', problems > 0); c.title = problems ? `${problems} loot tables need attention` : ''; }
+    else if (t === 'categorize') { const n = state.items.filter(i => !i.categoryId || !ix().cat.has(i.categoryId)).length; c.textContent = n || ''; c.title = n ? `${plural(n, 'item')} without a category` : ''; }
+    else if (t === 'settings') { /* no count */ }
     else if (t === 'crafting') { c.textContent = projectCounts(state).recipes || ''; c.title = 'Items with a crafting recipe'; }
     else c.textContent = counts[t];
   });
 }
 function setTab(t) {
   ui.tab = t;
-  if (t === 'crafting') ui.selected = null; // the crafting page has no side panel
+  if (t === 'crafting' || t === 'settings') ui.selected = null; // these pages have no side panel
   renderFilterbar();
   render();
   try { localStorage.setItem('elt-tab', t); } catch {}
@@ -436,6 +439,42 @@ function select(kind, id, opts = {}) {
 }
 
 /* ---------- keyboard ---------- */
+
+/* Thing under the mouse pointer: a board tile, a crafting tile, an item/source link or chip, or a Balance row.
+   Looked up from the last pointer position at call time (not cached), so it stays correct after the board
+   re-renders under a still cursor. Returns { kind, id } or null. */
+const pointer = { x: -1, y: -1 };
+document.addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+document.addEventListener('pointerleave', () => { pointer.x = pointer.y = -1; });
+function entityOf(el) {
+  const t = el?.closest('.tile[data-kind][data-id], .ctile[data-citem], [data-action="goto"][data-kind][data-id], [data-craft="select"][data-id], [data-select-kind][data-select-id]');
+  if (!t) return null;
+  const d = t.dataset;
+  if (d.citem) return { kind: 'items', id: d.citem };
+  if (d.selectId) return { kind: d.selectKind, id: d.selectId };
+  return { kind: d.kind || 'items', id: d.id };
+}
+function hoveredEntity(kind) {
+  if (pointer.x < 0) return null;
+  const h = entityOf(document.elementFromPoint(pointer.x, pointer.y));
+  return h && (!kind || h.kind === kind) && findEntity(state, h.kind, h.id) ? h : null;
+}
+
+/** Rename: open the entity in the side panel with its name field focused, or — on tabs without a side panel
+    (Crafting, Settings) — ask for the new name in a small dialog. */
+function renameEntity(kind, id) {
+  const ent = findEntity(state, kind, id);
+  if (!ent) return;
+  if (ui.tab === 'crafting' || ui.tab === 'settings') {
+    promptDialog({ title: `Rename ${KIND_LABEL[kind].toLowerCase()}`, label: 'Name', value: ent.name, okLabel: 'Rename' }).then(r => {
+      const v = r?.value.trim();
+      if (v && v !== ent.name) act(`Rename to "${v}"`, s => { findEntity(s, kind, id).name = v; });
+    });
+    return;
+  }
+  if (ui.selected?.kind !== kind || ui.selected?.id !== id) select(kind, id);
+  requestAnimationFrame(() => { const n = $('#panel [data-f="name"]'); if (n) { n.focus(); n.select(); } });
+}
 
 function isTyping(el) {
   return el && (el.isContentEditable || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'color', 'file'].includes(el.type)) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
@@ -452,14 +491,43 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'd' && ui.selected) { e.preventDefault(); duplicateSelected(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && ui.selected) { e.preventDefault(); requestDelete(ui.selected.kind, ui.selected.id); return; }
   if (e.key === 'Escape' && ui.selected) { select(null, null); return; }
-  if (k === '/' && !mod) { e.preventDefault(); $('#search')?.focus(); }
+  if (k === '/' && !mod) { e.preventDefault(); $('#search')?.focus(); return; }
+  if (mod || e.altKey) return;
+  // F2: rename the hovered thing (or the selected one).
+  if (e.key === 'F2') {
+    const t = hoveredEntity() || ui.selected;
+    if (t) { e.preventDefault(); renameEntity(t.kind, t.id); }
+    return;
+  }
+  // 1–9: file the hovered tile (or the selected one) into that tab's Nth column; 0 / X: the first pane
+  // (Unsorted / Uncategorized). Categorize tab → item categories; Items / Mobs / Structures / Biomes → that board's columns.
+  if (/^[0-9x]$/.test(k)) {
+    const n = k === 'x' ? 0 : +k;
+    if (ui.tab === 'categorize') {
+      const hov = hoveredEntity('items');
+      const target = hov || (ui.selected?.kind === 'items' ? ui.selected : null);
+      const cat = n === 0 ? CZ_NONE : state.categories[n - 1]?.id;
+      if (!target || !cat) return;
+      e.preventDefault();
+      // via the selection: move on to the next uncategorized item. flingHop: a quick spinning hop into the column.
+      flingHop(boardTile(target.id), () => czSetCategory(target.id, cat, !hov), () => boardTile(target.id));
+    } else if (KIND_PLURAL[ui.tab]) {
+      const kind = ui.tab;
+      const target = hoveredEntity(kind) || (ui.selected?.kind === kind ? ui.selected : null);
+      const col = n === 0 ? null : state.columns[kind][n - 1]?.id;
+      if (!target || col === undefined) return;
+      e.preventDefault();
+      flingHop(boardTile(target.id), () => moveToColumn(kind, target.id, col), () => boardTile(target.id));
+    }
+  }
 });
+
+function boardTile(id) { return $(`#board .tile[data-id="${CSS.escape(id)}"]`); }
 
 window.addEventListener('beforeunload', e => {
   if (save.dirty || save.saving) { saveNow(); e.preventDefault(); e.returnValue = ''; }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && save.dirty) saveNow(); });
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => renderTopbar());
 
 /* ---------- init ---------- */
 
@@ -477,6 +545,7 @@ async function init() {
     else if (a === 'import') openImportDialog();
     else if (a === 'export') openExportDialog();
     else if (a === 'backups') openBackupsDialog();
+    else if (a === 'binds') openBindsDialog();
     else if (a === 'reconnect-file') writeLinkedFile(true);
     else if (a === 'settings') openProjectSettings();
     else if (a === 'categories') openCategoriesDialog();
@@ -486,8 +555,12 @@ async function init() {
   initPanel();
   initFilterbar();
   initCrafting();
+  initCategorize();
+  initSettings();
+  initDock();
+  initColumnDrag();
 
-  try { const t = localStorage.getItem('elt-tab'); if (t && ['items', 'mobs', 'structures', 'biomes', 'crafting', 'balance'].includes(t)) ui.tab = t; } catch {}
+  try { const t = localStorage.getItem('elt-tab'); if (t && ['items', 'categorize', 'mobs', 'structures', 'biomes', 'crafting', 'balance', 'settings'].includes(t)) ui.tab = t; } catch {}
 
   try { await openDB(); }
   catch (e) {

@@ -47,7 +47,18 @@ function renderFilterbar() {
   const el = $('#filterbar');
   if (!state) return;
   const t = ui.tab;
-  if (t === 'crafting') { el.innerHTML = ''; return; }
+  if (t === 'crafting' || t === 'settings') { el.innerHTML = ''; return; }
+  if (t === 'categorize') {
+    el.innerHTML = `<div class="fb-row">
+      <label class="search">${icon('search')}<input id="search" type="search" placeholder="Search items…" value="${esc(ui.filters.q)}" data-fk="search" aria-label="Search by name"><kbd>/</kbd></label>
+      <span id="fCount" class="muted small"></span>
+      <span class="muted small cz-tip"><kbd>0</kbd>–<kbd>9</kbd> (categorize)</span>
+      <span class="spacer"></span>
+      <button class="btn" data-action="categories" title="Edit names, colors and descriptions of all categories">${icon('tag')}Edit descriptions</button>
+      <button class="btn primary" data-action="add-category">${icon('plus')}Add category</button></div>`;
+    renderFilterbarDynamic();
+    return;
+  }
   const what = t === 'balance' ? 'loot tables' : KIND_PLURAL[t].toLowerCase();
   let html = `<div class="fb-row">
     <label class="search">${icon('search')}<input id="search" type="search" placeholder="Search ${what}…" value="${esc(ui.filters.q)}" data-fk="search" aria-label="Search by name"><kbd>/</kbd></label>`;
@@ -61,7 +72,9 @@ function renderFilterbar() {
   } else {
     html += `<label class="check"><input type="checkbox" id="fOnlyProblems" ${ui.balanceOnlyProblems ? 'checked' : ''}> Only tables that need attention</label>`;
   }
-  html += `<button class="btn ghost" id="fReset">${icon('x')}Reset filters</button><span id="fCount" class="muted small"></span><span class="spacer"></span>`;
+  html += `<button class="btn ghost" id="fReset">${icon('x')}Reset filters</button><span id="fCount" class="muted small"></span>`;
+  if (t !== 'balance') html += `<span class="muted small cz-tip"><kbd>0</kbd>–<kbd>9</kbd> (categorize)</span>`;
+  html += `<span class="spacer"></span>`;
   if (t !== 'balance') {
     html += `<button class="btn primary" data-action="add">${icon('plus')}Add ${KIND_LABEL[t].toLowerCase()}</button>
       <button class="btn" data-action="add-images" title="Pick several pictures; one ${KIND_LABEL[t].toLowerCase()} is created per picture, named after the file">${icon('image')}From pictures…</button>`;
@@ -115,6 +128,7 @@ function renderFilterbarDynamic() {
   const cnt = $('#fCount');
   if (cnt) {
     if (t === 'balance') cnt.textContent = '';
+    else if (t === 'categorize') { const shown = czList().length; cnt.textContent = ui.filters.q ? `Showing ${shown} of ${state.items.length}` : ''; }
     else { const shown = filteredList(t).length, total = state[t].length; cnt.textContent = filtersActive() ? `Showing ${shown} of ${total}` : ''; }
   }
   const rb = $('#fReset');
@@ -154,6 +168,7 @@ function initFilterbar() {
     if (b.dataset.action === 'add') addEntity(ui.tab, null);
     else if (b.dataset.action === 'add-images') pickFiles(true, files => createFromFiles(ui.tab, files, null));
     else if (b.dataset.action === 'categories') openCategoriesDialog();
+    else if (b.dataset.action === 'add-category') czAddCategory();
   });
 }
 
@@ -178,7 +193,7 @@ function tileHTML(kind, e) {
     const n = sourcesInBiome(state, e.id).length;
     sub = plural(n, 'source');
   }
-  return `<div class="tile ${sel ? 'is-sel' : ''}" draggable="true" data-id="${esc(e.id)}" data-kind="${kind}" tabindex="0" role="button" aria-pressed="${sel}" title="${esc(e.name)}\n${esc(sub)}">
+  return `<div class="tile ${sel ? 'is-sel' : ''}" draggable="false" data-id="${esc(e.id)}" data-kind="${kind}" tabindex="0" role="button" aria-pressed="${sel}" title="${esc(e.name)}\n${esc(sub)}">
     <div class="pic">${pic}</div><div class="tname">${esc(e.name)}</div>${badges}</div>`;
 }
 
@@ -188,6 +203,8 @@ function renderBoard() {
   renderFilterbarDynamic();
   if (ui.tab === 'balance') { el.className = 'board balance-view'; el.innerHTML = balanceViewHTML(); return; }
   if (ui.tab === 'crafting') { el.className = 'board craft-view'; renderCrafting(el); return; }
+  if (ui.tab === 'categorize') { el.className = 'board'; renderCategorize(el); return; }
+  if (ui.tab === 'settings') { el.className = 'board settings-view'; renderSettings(el); return; }
   el.className = 'board';
   const scroll = {};
   $$('.col-body', el).forEach(b => { scroll[b.dataset.col] = b.scrollTop; });
@@ -199,21 +216,20 @@ function renderBoard() {
   for (const e of list) byCol.get(known.has(e.columnId) ? e.columnId : null).push(e);
   const totalBy = new Map(cols.map(c => [c.id, 0]));
   for (const e of state[kind]) totalBy.set(known.has(e.columnId) ? e.columnId : null, totalBy.get(known.has(e.columnId) ? e.columnId : null) + 1);
-  el.innerHTML = cols.map((c, i) => {
+  const parts = cols.map((c, i) => {
     const tiles = byCol.get(c.id);
     const cid = c.id || '';
     const count = filtersActive() ? `${tiles.length}/${totalBy.get(c.id)}` : tiles.length;
     const actions = c.id ? `
-        <button class="icon-btn" data-action="col-left" ${i <= 1 ? 'disabled' : ''} title="Move column left">${icon('left')}</button>
-        <button class="icon-btn" data-action="col-right" ${i === cols.length - 1 ? 'disabled' : ''} title="Move column right">${icon('right')}</button>
         <button class="icon-btn" data-action="col-edit" title="Rename / recolor column">${icon('edit')}</button>
         <button class="icon-btn" data-action="col-delete" title="Delete column (its tiles move to Unsorted)">${icon('trash')}</button>` : '';
-    return `<section class="col ${c.id ? '' : 'unsorted'}" data-col="${esc(cid)}" style="--c:${esc(c.color || 'var(--muted)')}">
-      <header class="col-h"><span class="swatch"></span><span class="col-name" title="${esc(c.name)}">${esc(c.name)}</span><span class="count">${count}</span>
-        <span class="col-actions">${actions}<button class="icon-btn" data-action="add-in-col" title="Add ${KIND_LABEL[kind].toLowerCase()} to this column">${icon('plus')}</button></span></header>
+    return `<section class="col ${c.id ? '' : 'unsorted'}" data-col="${esc(cid)}" style="--c:${esc(c.color || 'var(--muted)')};${c.id ? '' : poolStyle()}">${c.id ? '' : poolResizeHTML()}
+      <header class="col-h">${i <= 9 ? `<kbd class="cz-key" title="Hover a tile and press ${i}${i ? '' : ' or X'} to move it here">${i}</kbd>` : '<span class="swatch"></span>'}<span class="col-name" title="${esc(c.name)}">${esc(c.name)}</span><span class="count">${count}</span>
+        <span class="col-actions">${actions}${c.id ? '' : poolControlsHTML()}<button class="icon-btn" data-action="add-in-col" title="Add ${KIND_LABEL[kind].toLowerCase()} to this column">${icon('plus')}</button></span></header>
       <div class="col-body" data-col="${esc(cid)}">${tiles.map(e => tileHTML(kind, e)).join('')}${tiles.length ? '' : `<div class="col-empty">${filtersActive() && totalBy.get(c.id) ? 'No matches' : 'Drag tiles or drop pictures here'}</div>`}</div>
     </section>`;
-  }).join('') + `<button class="add-col" data-action="add-column" title="Add a column to this board">${icon('plus')}<span>Add column</span></button>`;
+  });
+  renderBoardShell(el, parts[0], parts.slice(1).join('') + `<button class="add-col" data-action="add-column" title="Add a column to this board">${icon('plus')}<span>Add column</span></button>`);
   $$('.col-body', el).forEach(b => { if (scroll[b.dataset.col]) b.scrollTop = scroll[b.dataset.col]; });
   if (!state[kind].length) {
     el.insertAdjacentHTML('beforeend', `<div class="board-empty"><h2>No ${KIND_PLURAL[kind].toLowerCase()} yet</h2><p>Click <b>Add ${KIND_LABEL[kind].toLowerCase()}</b>, or drop picture files onto a column — each picture becomes a ${KIND_LABEL[kind].toLowerCase()} named after the file.</p></div>`);
@@ -256,18 +272,19 @@ function miniPic(e, cls = '') {
 
 /* ---------- board actions ---------- */
 
-function addEntity(kind, columnId) {
+function addEntity(kind, columnId, extra = null) {
   let id;
   const f = ui.filters;
   act(`Add ${KIND_LABEL[kind].toLowerCase()}`, s => {
     const opts = { columnId };
     if (kind === 'items' && f.cats.size === 1 && !f.cats.has('none')) opts.categoryId = [...f.cats][0];
+    if (extra) Object.assign(opts, extra);
     if (SOURCE_KINDS.includes(kind) && f.source.startsWith('biome:')) opts.biomeIds = [f.source.slice(6)];
     const e = newEntity(s, kind, opts);
     s[kind].push(e);
     id = e.id;
   }, { render: false });
-  if (filteredList(kind).every(e => e.id !== id)) { ui.filters.q = ''; renderFilterbar(); }
+  if ((ui.tab === 'categorize' ? czList() : filteredList(kind)).every(e => e.id !== id)) { ui.filters.q = ''; renderFilterbar(); }
   ui.selected = { kind, id };
   render();
   requestAnimationFrame(() => {
@@ -278,7 +295,7 @@ function addEntity(kind, columnId) {
   });
 }
 
-async function createFromFiles(kind, files, columnId) {
+async function createFromFiles(kind, files, columnId, extra = null) {
   const imgs = [...files].filter(f => /^image\//.test(f.type));
   if (!imgs.length) { toast('Only picture files can be dropped here.', { type: 'warn' }); return; }
   const made = [];
@@ -294,6 +311,7 @@ async function createFromFiles(kind, files, columnId) {
       const opts = { name: uniqueName(s[kind], m.name), imageId: m.imageId, columnId };
       if (kind === 'items' && f.cats.size === 1 && !f.cats.has('none')) opts.categoryId = [...f.cats][0];
       if (SOURCE_KINDS.includes(kind) && f.source.startsWith('biome:')) opts.biomeIds = [f.source.slice(6)];
+      if (extra) Object.assign(opts, extra);
       const e = newEntity(s, kind, opts);
       s[kind].push(e);
       lastId = e.id;
@@ -323,7 +341,7 @@ function addColumn(kind) {
   promptDialog({ title: 'New column', label: 'Column name', value: '', color: colorFor(String(Date.now())), okLabel: 'Add column' }).then(r => {
     if (!r || !r.value.trim()) return;
     act(`Add column "${r.value.trim()}"`, s => { s.columns[kind].push({ id: uid('col'), name: r.value.trim(), color: r.color }); });
-    requestAnimationFrame(() => { const b = $('#board'); b.scrollLeft = b.scrollWidth; });
+    requestAnimationFrame(() => { const b = boardColsScroller(); b.scrollLeft = b.scrollWidth; });
   });
 }
 function editColumn(kind, colId) {
@@ -333,12 +351,6 @@ function editColumn(kind, colId) {
     if (!r || !r.value.trim()) return;
     act(`Edit column "${c.name}"`, s => { const x = s.columns[kind].find(x => x.id === colId); x.name = r.value.trim(); x.color = r.color; });
   });
-}
-function moveColumn(kind, colId, dir) {
-  const i = state.columns[kind].findIndex(x => x.id === colId);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= state.columns[kind].length) return;
-  act('Move column', s => { const a = s.columns[kind]; [a[i], a[j]] = [a[j], a[i]]; });
 }
 function deleteColumn(kind, colId) {
   const c = state.columns[kind].find(x => x.id === colId);
@@ -365,13 +377,37 @@ function endDrag() { drag = null; clearDropMarks(); $$('.dragging').forEach(n =>
 document.addEventListener('drop', () => setTimeout(endDrag, 0), true);
 document.addEventListener('dragend', endDrag, true);
 document.addEventListener('dragover', e => { if (hasFiles(e)) drag = null; }, true);
-function dropBeforeTile(body, e) {
+function dropBeforeTile(body, e, skipId) {
   for (const t of $$('.tile', body)) {
-    if (drag && t.dataset.id === drag.id) continue;
+    if (t.dataset.id === skipId) continue;
     const r = t.getBoundingClientRect();
     if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) return t;
   }
   return null;
+}
+
+/** Where a tile dropped into `body` will sit (before the tile with id beforeId, or at the end): a fling landing point. */
+function boardSlotDest(body, beforeId, d) {
+  const tiles = $$('.tile', body).filter(t => t.dataset.id !== d.item.id);
+  const before = beforeId && tiles.find(t => t.dataset.id === beforeId);
+  if (before) return flingDestAt(before, body, d.w);
+  const br = body.getBoundingClientRect();
+  const slot = { getBoundingClientRect() {
+    const last = tiles[tiles.length - 1]?.getBoundingClientRect();
+    if (!last) return new DOMRect(br.left + 8, br.top + 8, d.w, d.h);
+    if (last.right + 6 + last.width <= br.right) return new DOMRect(last.right + 6, last.top, last.width, last.height);
+    return new DOMRect(tiles[0].getBoundingClientRect().left, last.bottom + 6, last.width, last.height);
+  } };
+  return flingDestAt(slot, body, d.w);
+}
+
+/** Move a tile to the end of a column (null = Unsorted), e.g. from the number keys. */
+function moveToColumn(kind, id, colId) {
+  const ent = findEntity(state, kind, id);
+  const known = state.columns[kind].some(c => c.id === ent?.columnId);
+  if (!ent || (known ? ent.columnId : null) === colId) return;
+  const colName = state.columns[kind].find(c => c.id === colId)?.name || 'Unsorted';
+  act(`Move "${ent.name}" to ${colName}`, s => moveEntity(s, kind, id, colId, null));
 }
 
 function initBoard() {
@@ -387,40 +423,71 @@ function initBoard() {
       else if (a === 'add-column') addColumn(kind);
       else if (a === 'col-edit') editColumn(kind, col);
       else if (a === 'col-delete') deleteColumn(kind, col);
-      else if (a === 'col-left') moveColumn(kind, col, -1);
-      else if (a === 'col-right') moveColumn(kind, col, 1);
       return;
     }
     const t = e.target.closest('.tile');
     if (t) select(t.dataset.kind, t.dataset.id);
     else if (e.target.closest('.col-body') && !e.target.closest('.tile')) { /* click on empty space keeps selection */ }
   });
-  el.addEventListener('dblclick', e => {
-    if (e.target.closest('.tile')) { const n = $('#panel [data-f="name"]'); if (n) { n.focus(); n.select(); } }
+  // Double-click a tile to rename it. Detected from two quick clicks on the same item rather than 'dblclick',
+  // because the first click may re-render the tile (Crafting tab) and browsers then never fire 'dblclick'.
+  let lastClick = null;
+  el.addEventListener('click', e => {
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const t = under?.closest('.tile') && entityOf(under);
+    const now = Date.now();
+    if (t && lastClick && lastClick.id === t.id && now - lastClick.time < 450 && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 8) {
+      lastClick = null;
+      renameEntity(t.kind, t.id);
+      return;
+    }
+    lastClick = t ? { id: t.id, time: now, x: e.clientX, y: e.clientY } : null;
   });
   el.addEventListener('keydown', e => {
     const t = e.target.closest('.tile, [data-select-id]');
     if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); }
   });
-  el.addEventListener('dragstart', e => {
-    const t = e.target.closest('.tile');
-    if (!t) return;
-    drag = { kind: t.dataset.kind, id: t.dataset.id };
-    e.dataTransfer.setData('text/plain', `easy-loot:${drag.kind}:${drag.id}`);
-    e.dataTransfer.effectAllowed = 'copyMove';
-    requestAnimationFrame(() => t.classList.add('dragging'));
+  // Moving tiles: pointer drag & throw (js/fling.js). Native drag & drop is only used for picture files.
+  flingRegister({
+    tile: '.tile[data-kind]',
+    when: () => !['crafting', 'categorize', 'balance', 'settings'].includes(ui.tab),
+    item: t => ({ kind: t.dataset.kind, id: t.dataset.id }),
+    tileFor: it => $(`#board .tile[data-id="${CSS.escape(it.id)}"]`),
+    zoneAt(x, y, d, under) {
+      const body = under.closest('#board .col-body');
+      if (!body || d.item.kind !== ui.tab) return null;
+      const before = dropBeforeTile(body, { clientX: x, clientY: y }, d.item.id);
+      // Reordering inside the tile's own column is a plain move: no landing effects.
+      return { el: body, key: before?.dataset.id || '', col: body.dataset.col || null, beforeId: before?.dataset.id || null, quiet: body === d.tile.closest('.col-body') };
+    },
+    mark(z) {
+      clearDropMarks();
+      const before = z.beforeId && $(`.tile[data-id="${CSS.escape(z.beforeId)}"]`, z.el);
+      if (before) before.classList.add('drop-before'); else z.el.classList.add('drop-end');
+    },
+    unmark: () => clearDropMarks(),
+    // A throw goes to the column (or the panel's loot table) it was aimed at, appended at the end.
+    throwZone(d, v) {
+      const from = d.tile.closest('.col-body');
+      const zones = $$('#board .col-body').filter(b => b !== from).map(el => ({ el, col: el.dataset.col || null, beforeId: null }));
+      const loot = flingLootZone(d);
+      if (loot) zones.push(loot);
+      return flingAim(d, v, zones);
+    },
+    dest: (z, d) => boardSlotDest(z.el, z.beforeId, d),
+    commit(z, d) {
+      const { kind, id } = d.item, ent = findEntity(state, kind, id);
+      if (!ent) return;
+      const colName = state.columns[kind].find(c => c.id === z.col)?.name || 'Unsorted';
+      act(`Move "${ent.name}" to ${colName}`, s => moveEntity(s, kind, id, z.col, z.beforeId));
+    },
+    popEl: (z, d) => $(`#board .tile[data-id="${CSS.escape(d.item.id)}"]`),
   });
-  el.addEventListener('dragend', endDrag);
   el.addEventListener('dragover', e => {
+    if (ui.tab === 'categorize') return; // handled in ui-categorize.js
     const body = e.target.closest('.col-body');
     if (!body) return;
-    if (drag && drag.kind === ui.tab && !hasFiles(e)) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      const before = dropBeforeTile(body, e);
-      clearDropMarks();
-      if (before) before.classList.add('drop-before'); else body.classList.add('drop-end');
-    } else if (hasFiles(e)) {
+    if (hasFiles(e)) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
       clearDropMarks();
@@ -430,21 +497,12 @@ function initBoard() {
   });
   el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) clearDropMarks(); });
   el.addEventListener('drop', e => {
+    if (ui.tab === 'categorize') return; // handled in ui-categorize.js
     const body = e.target.closest('.col-body');
     if (!body) return;
     e.preventDefault();
     const col = body.dataset.col || null;
-    if (hasFiles(e)) drag = null;
-    if (drag && drag.kind === ui.tab) {
-      const before = dropBeforeTile(body, e);
-      const ent = findEntity(state, drag.kind, drag.id);
-      const { kind, id } = drag;
-      clearDropMarks();
-      if (ent) {
-        const colName = state.columns[kind].find(c => c.id === col)?.name || 'Unsorted';
-        act(`Move "${ent.name}" to ${colName}`, s => moveEntity(s, kind, id, col, before ? before.dataset.id : null));
-      }
-    } else if (hasFiles(e)) {
+    if (hasFiles(e)) {
       clearDropMarks();
       const tile = e.target.closest('.tile');
       const files = e.dataTransfer.files;

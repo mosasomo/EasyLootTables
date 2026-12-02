@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Easy Loot Tables</title>
   <meta name="description" content="Sort and balance the loot systems of your game, tier-list style.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='17' rx='3' fill='%23d4a020'/%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8z' fill='%23e8b830'/%3E%3Crect x='3' y='14' width='26' height='3' fill='%238a5a12'/%3E%3Crect x='13' y='13' width='6' height='7' rx='1' fill='%23fff3c4'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='17' rx='3' fill='%237c4dea'/%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8z' fill='%23a07bff'/%3E%3Crect x='3' y='14' width='26' height='3' fill='%233f1f94'/%3E%3Crect x='13' y='13' width='6' height='7' rx='1' fill='%23f1eaff'/%3E%3C/svg%3E">
   <script>
-    // Apply the saved theme before first paint (no flash). No saved choice = follow the system.
+    // Apply the saved theme before first paint (no flash). No saved choice = the default dark glass theme.
     try { var t = localStorage.getItem('elt-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <link rel="stylesheet" href="css/app.css">
@@ -15,7 +15,7 @@
 <body class="loading">
   <header id="topbar" class="topbar">
     <div class="brand" aria-hidden="true">
-      <svg viewBox="0 0 32 32" width="26" height="26"><rect x="3" y="11" width="26" height="17" rx="3" fill="#d4a020"/><path d="M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8z" fill="#e8b830"/><rect x="3" y="14" width="26" height="3" fill="#8a5a12"/><rect x="13" y="13" width="6" height="7" rx="1" fill="#fff3c4"/></svg>
+      <svg viewBox="0 0 32 32" width="26" height="26"><rect x="3" y="11" width="26" height="17" rx="3" fill="#7c4dea"/><path d="M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8z" fill="#a07bff"/><rect x="3" y="14" width="26" height="3" fill="#3f1f94"/><rect x="13" y="13" width="6" height="7" rx="1" fill="#f1eaff"/></svg>
       <span class="brand-name">Easy Loot Tables</span>
     </div>
     <button class="proj-btn" data-action="projects"><span id="projectName">…</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -27,6 +27,7 @@
     </div>
     <button class="btn" data-action="save" title="Save now and create a snapshot (Ctrl+S)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span class="lbl">Save</span></button>
     <button class="btn" data-action="backups" title="Backups and snapshots"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg><span class="lbl">Backups</span></button>
+    <button class="btn" data-action="binds" title="Keyboard shortcuts and mouse controls (?)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8M10 13h4"/></svg><span class="lbl">Binds</span></button>
     <button class="btn" data-action="import" title="Import a JSON export or project file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span class="lbl">Import</span></button>
     <button class="btn" data-action="export" title="Export to JSON, CSV or Markdown"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span class="lbl">Export</span></button>
     <button id="btnTheme" class="icon-btn" data-action="theme" aria-label="Toggle dark mode"></button>
@@ -34,6 +35,7 @@
 
   <nav id="tabs" class="tabs" role="tablist">
     <button role="tab" data-tab="items">Items <span class="count"></span></button>
+    <button role="tab" data-tab="categorize" title="Sort items into categories">Categorize <span class="count"></span></button>
     <button role="tab" data-tab="mobs">Mobs <span class="count"></span></button>
     <button role="tab" data-tab="structures">Structures <span class="count"></span></button>
     <button role="tab" data-tab="biomes">Biomes <span class="count"></span></button>
@@ -42,6 +44,7 @@
     <span class="spacer"></span>
     <button class="tab-link" data-action="categories" onclick="openCategoriesDialog()">Categories</button>
     <button class="tab-link" onclick="openProjectSettings()">Project settings</button>
+    <button role="tab" data-tab="settings" class="tab-settings" title="App settings: scrolling, panning, theme">Settings <span class="count"></span></button>
   </nav>
 
   <div id="filterbar" class="filterbar"></div>
@@ -54,6 +57,8 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script src="js/util.js"></script>
+  <script src="js/prefs.js"></script>
+  <script src="js/fling.js"></script>
   <script src="js/model.js"></script>
   <script src="js/io.js"></script>
   <script src="js/db.js"></script>
@@ -61,6 +66,12 @@
   <script src="js/ui-board.js"></script>
   <script src="js/ui-panel.js"></script>
   <script src="js/ui-crafting.js"></script>
+  <script src="js/ui-categorize.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/ui-settings.js"></script>
+  <script src="js/ui-dock.js"></script>
+  <script src="js/ui-coldrag.js"></script>
+  <script src="js/ui-binds.js"></script>
   <script src="js/ui-dialogs.js"></script>
 </body>
 </html>

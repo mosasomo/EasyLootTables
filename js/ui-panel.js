@@ -410,12 +410,10 @@ function initPanel() {
     if (e.key === 'Escape' && e.target.matches('input, textarea')) e.target.blur();
   });
 
-  // Drag item tiles into a loot table; drop picture files onto the picture.
+  // Drop picture files onto the picture. (Item tiles dragged into the loot table: flingLootZone in js/fling.js.)
   el.addEventListener('dragover', e => {
     const pic = e.target.closest('[data-droppic]');
-    if (pic && hasFiles(e)) { e.preventDefault(); pic.classList.add('drop-target'); return; }
-    const zone = e.target.closest('[data-loot-drop]');
-    if (zone && drag && drag.kind === 'items' && srcOf()) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; zone.classList.add('drop-target'); }
+    if (pic && hasFiles(e)) { e.preventDefault(); pic.classList.add('drop-target'); }
   });
   el.addEventListener('dragleave', e => {
     const z = e.target.closest('[data-loot-drop], [data-droppic]');
@@ -423,14 +421,6 @@ function initPanel() {
   });
   el.addEventListener('drop', e => {
     const pic = e.target.closest('[data-droppic]');
-    if (pic && hasFiles(e)) { e.preventDefault(); setPictureFromFile(ui.selected.kind, ui.selected.id, e.dataTransfer.files[0]); return; }
-    const zone = e.target.closest('[data-loot-drop]');
-    const src = srcOf();
-    if (zone && drag && drag.kind === 'items' && src) {
-      e.preventDefault();
-      zone.classList.remove('drop-target');
-      addEntriesToSource(src.id, [drag.id]);
-      toast(`Added "${findEntity(state, 'items', drag.id)?.name}" to "${src.name}".`, { type: 'ok', timeout: 1800 });
-    }
+    if (pic && hasFiles(e)) { e.preventDefault(); setPictureFromFile(ui.selected.kind, ui.selected.id, e.dataTransfer.files[0]); }
   });
 }
