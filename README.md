@@ -21,7 +21,7 @@ Items, mobs, structures, biomes, categories and crafting recipes, all in one pla
 - **Safe by default.** Every change auto-saves in the browser, with undo/redo for everything, snapshots, automatic backups, and an optional linked project file that updates on every change in Chrome or Edge.
 
 
-
+https://github.com/user-attachments/assets/da0e47fe-57b1-48c6-9fba-c928142580b0
 
 
 ## Getting started
