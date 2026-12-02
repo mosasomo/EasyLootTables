@@ -2,7 +2,7 @@
 /* Shared constants and small helpers. Classic script (no modules) so the app runs from file://. */
 
 const APP_NAME = 'Easy Loot Tables';
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 
 const KINDS = ['items', 'mobs', 'structures', 'biomes'];
 const SOURCE_KINDS = ['structures', 'mobs'];

@@ -5,7 +5,7 @@
 <p align="center">A browser app for game designers to plan and balance the loot systems of a game, tier-list style.<br>
 Items, mobs, structures, biomes, categories and crafting recipes, all in one place.</p>
 
-<p align="center"><b>Version 2.1.1</b> · no install, no build step, no server: open <code>index.html</code> and start working.</p>
+<p align="center"><b>Version 2.1.2</b> · no install, no build step, no server: open <code>index.html</code> and start working.</p>
 
 <p align="center"><a href="https://ko-fi.com/mosasomo"><img src="https://img.shields.io/badge/Support%20me%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support me on Ko-fi"></a></p>
 
