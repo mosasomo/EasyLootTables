@@ -7,6 +7,8 @@ Items, mobs, structures, biomes, categories and crafting recipes, all in one pla
 
 <p align="center"><b>Version 2.0.0</b> · no install, no build step, no server: open <code>index.html</code> and start working.</p>
 
+<p align="center"><a href="https://ko-fi.com/Dozy"><img src="https://img.shields.io/badge/Support%20me%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support me on Ko-fi"></a></p>
+
 ![Categorize tab](docs/categorize.png)
 
 ## Features
@@ -100,3 +102,7 @@ js/ui-binds.js        shortcuts dialog
 js/ui-dialogs.js      toasts and dialogs (projects, backups, import, export…)
 docs/fling-drag.md    spec of the drag / throw feel, detailed enough to rebuild it
 ```
+
+## Support
+
+Easy Loot Tables is free. If it saves you time, you can support its development on [Ko-fi](https://ko-fi.com/Dozy). ☕
