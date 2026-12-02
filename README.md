@@ -5,7 +5,7 @@
 <p align="center">A browser app for game designers to plan and balance the loot systems of a game, tier-list style.<br>
 Items, mobs, structures, biomes, categories and crafting recipes, all in one place.</p>
 
-<p align="center"><b>Version 2.0.0</b> · no install, no build step, no server: open <code>index.html</code> and start working.</p>
+<p align="center"><b>Version 2.1.0</b> · no install, no build step, no server: open <code>index.html</code> and start working.</p>
 
 <p align="center"><a href="https://ko-fi.com/mosasomo"><img src="https://img.shields.io/badge/Support%20me%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support me on Ko-fi"></a></p>
 
@@ -76,7 +76,7 @@ Rarity is a friendly name for a weight range: Common 50+, Uncommon 20–49, Rare
 
 Scrolling and panning can be tuned on the **Settings** tab.
 
-## What's new since 2.0.0
+## What's new in 2.1.0
 
 - Multi-select
 - Resizable, enlargeable columns
