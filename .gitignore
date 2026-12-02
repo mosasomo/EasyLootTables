@@ -1,3 +1,5 @@
 .claude/settings.local.json
 _shot.*
 *.lnk
+dist/
+docs/showcase (2).mp4

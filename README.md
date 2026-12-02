@@ -123,6 +123,7 @@ js/ui-colorpick.js    color picker with used colors and heatmap
 js/ui-binds.js        shortcuts dialog
 js/ui-dialogs.js      toasts and dialogs (projects, backups, import, export…)
 docs/fling-drag.md    spec of the drag / throw feel, detailed enough to rebuild it
+release.bat           publish a release (asks for a comment)
 ```
 
 ## Support
