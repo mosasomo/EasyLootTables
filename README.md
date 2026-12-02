@@ -59,17 +59,9 @@ Rarity is a friendly name for a weight range: Common 50+, Uncommon 20–49, Rare
 | `Ctrl+S` | Save now and create a snapshot |
 | `Ctrl+D` | Duplicate the selected tile |
 | `Del` | Delete the selected tile(s) |
-| `Ctrl`+click / `Shift`+click | Add a tile to the selection / select every tile in between. Drag, `0`–`9` and `Del` then act on all selected tiles |
-| `Ctrl+A` | Select every shown tile on the board |
-| Drag a column's right edge | Resize the column (double-click the edge to reset) |
-| Double-click a column header | Enlarge the column to almost the full board; double-click again or `Esc` to shrink it |
 | `0`–`9` | Move the hovered (or selected) tile to that column / category |
-| Click a number chip in the filter bar | Move the selected tile(s) to that column / category |
-| `I` | Hide / show the details panel |
-| `F2` / double-click | Rename |
 | `/` | Search |
 | `?` | Show all shortcuts |
-| `Esc` | Close the side panel, or cancel a drag |
 | Drag / flick a tile | Move it / throw it into a column |
 | Middle-drag | Pan |
 | `Shift`+wheel | Scroll sideways |
