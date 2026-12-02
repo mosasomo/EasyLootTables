@@ -19,7 +19,6 @@ Items, mobs, structures, biomes, categories and crafting recipes, all in one pla
 - **Pictures.** Drop a folder of images onto a column to create one tile per image, named after the file.
 - **Export** to JSON, CSV or Markdown. The JSON explains its own schema and probability math, so you can hand it to an AI chat, have it edit the file, and **import** it back. The import validates the file and previews every change before applying it.
 - **Safe by default.** Every change auto-saves in the browser, with undo/redo for everything, snapshots, automatic backups, and an optional linked project file that updates on every change in Chrome or Edge.
-- Light and dark theme
 
 
 
