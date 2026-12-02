@@ -33,6 +33,14 @@ function renderSettings(el) {
       <div class="set-try"><span class="muted small">Try it here:</span><div class="try-box">${Array.from({ length: 40 }, (_, i) => `<div>Line ${i + 1}</div>`).join('')}</div></div>
     </section>
 
+    <section class="set-card"><h3>AI suggestions</h3>
+      ${row('Suggest categories', `Shows a <b>Suggest categories</b> button on the Categorize tab. An AI model runs in this browser and guesses a category for each uncategorized item. It is downloaded once from jsDelivr and Hugging Face, after you agree. Item names and notes never leave this computer.`, toggle('aiSuggest'))}
+      ${row('AI model', 'Accurate makes noticeably better guesses but is a bigger download and slower on large projects.',
+        `<div class="seg">${Object.entries(AI_MODELS).map(([k, m]) => `<button class="seg-btn ${p.aiModel === k ? 'on' : ''}" data-set="aiModel" data-v="${k}" ${p.aiSuggest && !ui.czAiBusy ? '' : 'disabled'}>${m.label} · ${m.mb} MB</button>`).join('')}</div>`)}
+      ${row('Minimum confidence', 'Hide suggestions the AI is less sure about. Lower shows more guesses; higher shows fewer, better ones. Category descriptions and already-filed items make it surer.',
+        `<div class="range"><input type="range" min="10" max="90" step="5" value="${p.aiMinConf}" data-pref="aiMinConf" ${p.aiSuggest ? '' : 'disabled'}><output>${p.aiMinConf}%</output></div>`)}
+    </section>
+
     <section class="set-card"><h3>Mouse</h3>
       ${row('Middle-click drag to pan', 'Hold the middle mouse button and drag to move boards, columns and lists around.', toggle('middlePan'))}
     </section>
@@ -53,7 +61,7 @@ function initSettings() {
     const v = +e.target.value;
     setPref(k, v);
     const out = e.target.parentElement.querySelector('output'); // update live without re-rendering under the slider
-    if (out) out.textContent = k === 'wheelSpeed' ? `${v}×` : v;
+    if (out) out.textContent = k === 'wheelSpeed' ? `${v}×` : k === 'aiMinConf' ? `${v}%` : v;
   });
   el.addEventListener('click', e => {
     if (!on()) return;
@@ -63,6 +71,7 @@ function initSettings() {
     if (a === 'theme') { if (b.dataset.v !== currentTheme()) toggleTheme(); }
     else if (a === 'project') openProjectSettings();
     else if (a === 'dock') { setPref('poolDock', b.dataset.v); renderBoard(); }
+    else if (a === 'aiModel') { setPref('aiModel', b.dataset.v); ui.czSuggest = null; renderBoard(); }
     else if (a === 'reset') { resetPrefs(); renderBoard(); toast('Settings reset to defaults.', { type: 'ok', timeout: 2500 }); }
   });
 }

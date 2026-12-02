@@ -62,13 +62,13 @@ function confirmDialog({ title, html, okLabel = 'OK', cancelLabel = 'Cancel', da
   });
 }
 
-function promptDialog({ title, label, value = '', color = null, okLabel = 'OK', placeholder = '' }) {
+function promptDialog({ title, label, value = '', color = null, colorOwner = '', okLabel = 'OK', placeholder = '' }) {
   return new Promise(resolve => {
     const m = openModal({
       title, cls: 'small',
       body: `<label class="fld full"><span>${esc(label)}</span><div class="row">
         <input type="text" class="inp grow" data-pv value="${esc(value)}" placeholder="${esc(placeholder)}">
-        ${color ? `<input type="color" data-pc value="${esc(color)}" title="Color">` : ''}</div></label>`,
+        ${color ? `<input type="color" data-pc value="${esc(color)}" data-color-owner="${esc(colorOwner)}" title="Color">` : ''}</div></label>`,
       footer: `<span class="spacer"></span><button class="btn" data-close>Cancel</button><button class="btn primary" data-ok>${esc(okLabel)}</button>`,
       onClick: (e, api) => { if (e.target.closest('[data-ok]')) done(api); },
       onClose: r => resolve(r || null),
@@ -222,7 +222,7 @@ function openCategoriesDialog() {
     <div class="cat-rows">${state.categories.map((c, i) => {
       const n = state.items.filter(it => it.categoryId === c.id).length;
       return `<div class="cat-row" data-cat-id="${esc(c.id)}">
-        <input type="color" value="${esc(c.color)}" data-cf="color" title="Color">
+        <input type="color" value="${esc(c.color)}" data-cf="color" data-color-owner="cat:${esc(c.id)}" title="Color">
         <input type="text" class="inp" value="${esc(c.name)}" data-cf="name" data-fk="catn:${esc(c.id)}" placeholder="Name" aria-label="Category name">
         <input type="text" class="inp grow" value="${esc(c.description)}" data-cf="description" data-fk="catd:${esc(c.id)}" placeholder="Description (optional)" aria-label="Description">
         <span class="muted small nowrap">${plural(n, 'item')}</span>

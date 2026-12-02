@@ -52,7 +52,7 @@ function renderFilterbar() {
     el.innerHTML = `<div class="fb-row">
       <label class="search">${icon('search')}<input id="search" type="search" placeholder="Search items…" value="${esc(ui.filters.q)}" data-fk="search" aria-label="Search by name"><kbd>/</kbd></label>
       <span id="fCount" class="muted small"></span>
-      <span class="muted small cz-tip"><kbd>0</kbd>–<kbd>9</kbd> (categorize)</span>
+      <div id="tabBinds" class="tab-binds" aria-label="Number keys"></div>
       <span class="spacer"></span>
       <button class="btn" data-action="categories" title="Edit names, colors and descriptions of all categories">${icon('tag')}Edit descriptions</button>
       <button class="btn primary" data-action="add-category">${icon('plus')}Add category</button></div>`;
@@ -73,7 +73,7 @@ function renderFilterbar() {
     html += `<label class="check"><input type="checkbox" id="fOnlyProblems" ${ui.balanceOnlyProblems ? 'checked' : ''}> Only tables that need attention</label>`;
   }
   html += `<button class="btn ghost" id="fReset">${icon('x')}Reset filters</button><span id="fCount" class="muted small"></span>`;
-  if (t !== 'balance') html += `<span class="muted small cz-tip"><kbd>0</kbd>–<kbd>9</kbd> (categorize)</span>`;
+  if (t !== 'balance') html += `<div id="tabBinds" class="tab-binds" aria-label="Number keys"></div>`;
   html += `<span class="spacer"></span>`;
   if (t !== 'balance') {
     html += `<button class="btn primary" data-action="add">${icon('plus')}Add ${KIND_LABEL[t].toLowerCase()}</button>
@@ -130,9 +130,12 @@ function renderFilterbarDynamic() {
     if (t === 'balance') cnt.textContent = '';
     else if (t === 'categorize') { const shown = czList().length; cnt.textContent = ui.filters.q ? `Showing ${shown} of ${state.items.length}` : ''; }
     else { const shown = filteredList(t).length, total = state[t].length; cnt.textContent = filtersActive() ? `Showing ${shown} of ${total}` : ''; }
+    const n = t !== 'balance' ? selIds().length : 0;
+    if (n > 1) cnt.textContent += `${cnt.textContent ? ' · ' : ''}${n} selected (Esc to clear)`;
   }
   const rb = $('#fReset');
   if (rb) rb.disabled = !filtersActive();
+  renderTabBinds();
 }
 
 function initFilterbar() {
@@ -155,6 +158,8 @@ function initFilterbar() {
     } else if (id === 'fOnlyProblems') { ui.balanceOnlyProblems = e.target.checked; renderBoard(); }
   });
   el.addEventListener('click', e => {
+    const bind = e.target.closest('[data-bind]');
+    if (bind) { fileSelectionToBind(+bind.dataset.bind); return; }
     const chip = e.target.closest('[data-cat]');
     if (chip) {
       const c = chip.dataset.cat;
@@ -175,7 +180,7 @@ function initFilterbar() {
 /* ---------- board ---------- */
 
 function tileHTML(kind, e) {
-  const sel = ui.selected && ui.selected.id === e.id;
+  const sel = isSelected(e.id);
   const url = imgUrl(e.imageId);
   const pic = url ? `<img src="${url}" alt="" draggable="false" loading="lazy">` : `<span class="ini" style="--h:${hueFor(e.name)}">${esc(initials(e.name))}</span>`;
   let badges = '', sub = '';
@@ -185,6 +190,12 @@ function tileHTML(kind, e) {
     badges = `<span class="cat-dot" style="--c:${esc(c ? c.color : '#8f9bab')}" title="${esc(c ? c.name : 'Uncategorized')}"></span>`;
     if (!uses) badges += `<span class="badge muted" title="Not in any loot table">0</span>`;
     sub = `${esc(c ? c.name : 'Uncategorized')} · in ${plural(new Set((ix().usage.get(e.id) || []).map(u => u.source.id)).size, 'table')}`;
+    const g = ui.tab === 'categorize' && czSuggestion(e);
+    if (g) {
+      const gc = ix().cat.get(g.catId), pct = Math.round(g.p * 100);
+      sub += `\nAI suggests: ${gc.name} (${pct}% sure)`;
+      badges += `<button class="sugg" data-cz-act="accept" style="--c:${esc(gc.color)}" title="AI suggests ${esc(gc.name)} (${pct}% sure). Click to accept.">${esc(gc.name)}</button>`;
+    }
   } else if (SOURCE_KINDS.includes(kind)) {
     const b = computeBalance(e, ix());
     badges = b.problemCount ? `<span class="badge ${b.level}" title="${esc(b.warnings.filter(w => w.level !== 'info').map(w => w.msg).join('\n'))}">${icon('alert')}</span>` : '';
@@ -347,7 +358,7 @@ function addColumn(kind) {
 function editColumn(kind, colId) {
   const c = state.columns[kind].find(x => x.id === colId);
   if (!c) return;
-  promptDialog({ title: 'Edit column', label: 'Column name', value: c.name, color: c.color, okLabel: 'Save' }).then(r => {
+  promptDialog({ title: 'Edit column', label: 'Column name', value: c.name, color: c.color, colorOwner: 'col:' + colId, okLabel: 'Save' }).then(r => {
     if (!r || !r.value.trim()) return;
     act(`Edit column "${c.name}"`, s => { const x = s.columns[kind].find(x => x.id === colId); x.name = r.value.trim(); x.color = r.color; });
   });
@@ -377,9 +388,10 @@ function endDrag() { drag = null; clearDropMarks(); $$('.dragging').forEach(n =>
 document.addEventListener('drop', () => setTimeout(endDrag, 0), true);
 document.addEventListener('dragend', endDrag, true);
 document.addEventListener('dragover', e => { if (hasFiles(e)) drag = null; }, true);
-function dropBeforeTile(body, e, skipId) {
+function dropBeforeTile(body, e, skipIds) {
+  const skip = new Set([].concat(skipIds));
   for (const t of $$('.tile', body)) {
-    if (t.dataset.id === skipId) continue;
+    if (skip.has(t.dataset.id)) continue;
     const r = t.getBoundingClientRect();
     if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) return t;
   }
@@ -413,6 +425,7 @@ function moveToColumn(kind, id, colId) {
 function initBoard() {
   const el = $('#board');
   el.addEventListener('click', e => {
+    if (e.target.closest('.sugg')) return; // AI suggestion chip: handled in ui-categorize.js
     const row = e.target.closest('[data-select-id]');
     if (row) { select(row.dataset.selectKind, row.dataset.selectId); return; }
     const b = e.target.closest('[data-action]');
@@ -426,7 +439,7 @@ function initBoard() {
       return;
     }
     const t = e.target.closest('.tile');
-    if (t) select(t.dataset.kind, t.dataset.id);
+    if (t) t.dataset.kind ? selectClick(e, t.dataset.kind, t.dataset.id) : select(t.dataset.kind, t.dataset.id); // Crafting tiles: single only
     else if (e.target.closest('.col-body') && !e.target.closest('.tile')) { /* click on empty space keeps selection */ }
   });
   // Double-click a tile to rename it. Detected from two quick clicks on the same item rather than 'dblclick',
@@ -434,6 +447,7 @@ function initBoard() {
   let lastClick = null;
   el.addEventListener('click', e => {
     const under = document.elementFromPoint(e.clientX, e.clientY);
+    if (under?.closest('.sugg') || e.ctrlKey || e.metaKey || e.shiftKey) { lastClick = null; return; }
     const t = under?.closest('.tile') && entityOf(under);
     const now = Date.now();
     if (t && lastClick && lastClick.id === t.id && now - lastClick.time < 450 && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 8) {
@@ -444,7 +458,7 @@ function initBoard() {
     lastClick = t ? { id: t.id, time: now, x: e.clientX, y: e.clientY } : null;
   });
   el.addEventListener('keydown', e => {
-    const t = e.target.closest('.tile, [data-select-id]');
+    const t = !e.target.closest('.sugg') && e.target.closest('.tile, [data-select-id]');
     if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); }
   });
   // Moving tiles: pointer drag & throw (js/fling.js). Native drag & drop is only used for picture files.
@@ -452,11 +466,12 @@ function initBoard() {
     tile: '.tile[data-kind]',
     when: () => !['crafting', 'categorize', 'balance', 'settings'].includes(ui.tab),
     item: t => ({ kind: t.dataset.kind, id: t.dataset.id }),
+    group: it => groupFor(it.kind, it.id), // dragging a selected tile moves the whole selection
     tileFor: it => $(`#board .tile[data-id="${CSS.escape(it.id)}"]`),
     zoneAt(x, y, d, under) {
       const body = under.closest('#board .col-body');
       if (!body || d.item.kind !== ui.tab) return null;
-      const before = dropBeforeTile(body, { clientX: x, clientY: y }, d.item.id);
+      const before = dropBeforeTile(body, { clientX: x, clientY: y }, d.group);
       // Reordering inside the tile's own column is a plain move: no landing effects.
       return { el: body, key: before?.dataset.id || '', col: body.dataset.col || null, beforeId: before?.dataset.id || null, quiet: body === d.tile.closest('.col-body') };
     },
@@ -475,12 +490,7 @@ function initBoard() {
       return flingAim(d, v, zones);
     },
     dest: (z, d) => boardSlotDest(z.el, z.beforeId, d),
-    commit(z, d) {
-      const { kind, id } = d.item, ent = findEntity(state, kind, id);
-      if (!ent) return;
-      const colName = state.columns[kind].find(c => c.id === z.col)?.name || 'Unsorted';
-      act(`Move "${ent.name}" to ${colName}`, s => moveEntity(s, kind, id, z.col, z.beforeId));
-    },
+    commit: (z, d) => moveGroupToColumn(d.item.kind, d.group, z.col, z.beforeId),
     popEl: (z, d) => $(`#board .tile[data-id="${CSS.escape(d.item.id)}"]`),
   });
   el.addEventListener('dragover', e => {

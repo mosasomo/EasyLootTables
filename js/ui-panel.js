@@ -18,11 +18,23 @@ function selectedEntity() { return ui.selected ? findEntity(state, ui.selected.k
 function renderPanel() {
   const el = $('#panel');
   const e = selectedEntity();
-  document.body.classList.toggle('panel-open', !!e);
+  const show = !!e && !prefs.panelHidden;
+  document.body.classList.toggle('panel-open', show);
   el.classList.toggle('wide', ui.panelWide);
   const st = el.scrollTop;
-  preserveFocus(() => { el.innerHTML = e ? panelHTML(ui.selected.kind, e) : ''; });
+  preserveFocus(() => { el.innerHTML = show ? panelHTML(ui.selected.kind, e) : ''; });
   el.scrollTop = st;
+  // Hidden panel: a slim tab on the right edge brings it back.
+  const peek = $('#panelPeek');
+  peek.hidden = !e || show;
+  if (e && !show) peek.innerHTML = `${icon('left')}<span>${esc(e.name)}</span>`;
+}
+
+/** Hide or show the details panel (remembered). Selecting tiles keeps working while it is hidden. */
+function togglePanelHidden() {
+  setPref('panelHidden', !prefs.panelHidden);
+  renderPanel();
+  if (ui.colMax) requestAnimationFrame(() => applyColSizes()); // the board changed width
 }
 
 
@@ -39,6 +51,7 @@ function panelHTML(kind, e) {
       <input class="title-input" data-f="name" data-fk="name:${esc(e.id)}" value="${esc(e.name)}" aria-label="Name" spellcheck="false">
       <div class="fld-warn" id="nameWarn">${nameWarning(kind, e.id, e.name)}</div></div>
     <div class="p-head-actions">
+      <button class="icon-btn" data-action="hide-panel" title="Hide this panel (I)">${icon('right')}</button>
       <button class="icon-btn" data-action="toggle-wide" title="${ui.panelWide ? 'Narrow panel' : 'Wider panel'}">${icon(ui.panelWide ? 'shrink' : 'expand')}</button>
       <button class="icon-btn" data-action="close" title="Close (Esc)">${icon('x')}</button></div>
   </div>
@@ -59,7 +72,11 @@ function panelHTML(kind, e) {
       return `<button class="chip ${on ? 'on' : ''}" data-action="toggle-biome" data-id="${esc(b.id)}" aria-pressed="${on}">${on ? icon('check') : ''}${esc(b.name)}</button>`;
     }).join('') : '<span class="muted small">No biomes yet — add some on the Biomes tab.</span>'}</div></div>`;
   }
-  h += `<label class="fld full"><span>Notes / description</span><textarea data-f="notes" data-fk="notes:${esc(e.id)}" rows="3" placeholder="Anything worth remembering. Included in exports.">${esc(e.notes)}</textarea></label></div>`;
+  // Notes / description: collapsible (remembered in prefs); collapsed, it shows the first line as a preview.
+  const notesOpen = prefs.notesOpen, firstLine = (e.notes || '').trim().split('\n')[0];
+  h += `<div class="fld full notes-fld ${notesOpen ? 'open' : ''}">
+    <button type="button" class="notes-toggle" data-action="toggle-notes" aria-expanded="${notesOpen}" title="${notesOpen ? 'Hide' : 'Show'} the notes">${icon(notesOpen ? 'down' : 'right')}<span>Notes / description</span>${!notesOpen && firstLine ? `<span class="notes-peek">${esc(firstLine)}</span>` : ''}</button>
+    ${notesOpen ? `<textarea data-f="notes" data-fk="notes:${esc(e.id)}" rows="3" placeholder="Anything worth remembering. Included in exports." aria-label="Notes / description">${esc(e.notes)}</textarea>` : ''}</div></div>`;
 
   if (kind === 'items') h += itemUsageHTML(e) + itemRecipeHTML(e);
   if (SOURCE_KINDS.includes(kind)) h += lootEditorHTML(kind, e);
@@ -269,12 +286,18 @@ function initPanel() {
     if (!b) return;
     const a = b.dataset.action;
     const ent = selectedEntity();
+    if (a === 'hide-panel') { togglePanelHidden(); return; }
     if (!ent && a !== 'close') return;
     const { kind, id } = ui.selected || {};
     const entryId = b.closest('[data-entry]')?.dataset.entry;
     switch (a) {
       case 'close': select(null, null); break;
       case 'toggle-wide': ui.panelWide = !ui.panelWide; renderPanel(); break;
+      case 'toggle-notes':
+        setPref('notesOpen', !prefs.notesOpen);
+        renderPanel();
+        if (prefs.notesOpen) $('#panel [data-f="notes"]')?.focus();
+        break;
       case 'pick-image': pickFiles(false, files => setPictureFromFile(kind, id, files[0])); break;
       case 'remove-image': act(`Remove picture of "${ent.name}"`, s => { findEntity(s, kind, id).imageId = null; }); break;
       case 'duplicate': duplicateSelected(); break;

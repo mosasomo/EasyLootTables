@@ -25,6 +25,7 @@ function bindsHTML() {
     ${group('Selected tile', [
       ['Ctrl+D', 'Duplicate'],
       ['Delete / Backspace', 'Delete'],
+      ['I', 'Hide / show the details panel'],
     ])}
     ${group('Hovered tile', [
       ['1–9', 'Move to column / category'],

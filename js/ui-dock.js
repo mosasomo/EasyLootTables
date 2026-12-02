@@ -32,6 +32,7 @@ function renderBoardShell(el, poolHTML, colsHTML) {
   el.style.setProperty('--tile', prefs.tileSize + 'px');
   el.innerHTML = d ? `<div class="board-cols">${colsHTML}</div>${poolHTML}` : poolHTML + colsHTML;
   if (sl) $('.board-cols', el).scrollLeft = sl;
+  applyColSizes(el); // saved column widths, the enlarged column, resize handles (js/ui-colsize.js)
 }
 /** The element that scrolls the columns sideways. */
 function boardColsScroller() { return $('#board .board-cols') || $('#board'); }
@@ -49,6 +50,7 @@ function initDock() {
     if (!e.target.closest('[data-pool-resize]')) return;
     const d = poolDocked();
     setPref(d ? 'poolHeight' : 'poolWidth', PREF_DEFAULTS[d ? 'poolHeight' : 'poolWidth']);
+    if (ui.colMax === POOL_KEY) ui.colMax = null;
     renderBoard();
   });
   el.addEventListener('pointerdown', e => {
@@ -73,6 +75,7 @@ function initDock() {
       h.removeEventListener('pointerup', up);
       h.removeEventListener('pointercancel', up);
       document.body.classList.remove('resizing-v', 'resizing-h');
+      if (ui.colMax === POOL_KEY) { ui.colMax = null; pane.classList.remove('col-max'); }
       setPref(d ? 'poolHeight' : 'poolWidth', size);
     };
     h.addEventListener('pointermove', move);

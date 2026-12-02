@@ -12,6 +12,14 @@ const PREF_DEFAULTS = {
   poolDock: 'left',    // 'left' = first column, 'bottom' = strip along the bottom
   poolWidth: 258,      // pane width when docked left (px)
   poolHeight: 240,     // pane height when docked bottom (px)
+  notesOpen: true,     // side panel: Notes / description field expanded
+  panelHidden: false,  // details panel hidden (toggle with I or its hide button; a tab on the right brings it back)
+  colorHeat: true,     // color picker: show the heatmap of colors already in use (js/ui-colorpick.js)
+  colWidths: {},       // board column widths set by dragging their edge: { columnOrCategoryId: px } (js/ui-colsize.js)
+  aiSuggest: true,     // show the AI "Suggest categories" button on the Categorize tab
+  aiModel: 'small',    // 'small' (fast, 22 MB) or 'large' (more accurate, 105 MB); see js/ai-suggest.js
+  aiConsent: '',       // the model the user agreed to download ('' = none yet; nothing is downloaded before)
+  aiMinConf: 50,       // hide suggestions the model is less sure about than this (%)
 };
 const GLIDE_LERP = [0.3, 0.22, 0.17, 0.14, 0.12, 0.1, 0.085, 0.07, 0.055, 0.04]; // share of remaining distance per 60 Hz frame
 

@@ -19,6 +19,7 @@ let flSwallowClick = false;  // eat the click that the browser fires after a dra
 /** ctx: {
  *   tile: CSS selector of the tiles it owns          when(): is it active (usually "is my tab showing")
  *   item(tile) -> { kind, id }                        tileFor(item) -> tile element (after a re-render), optional
+ *   group?(item) -> [id]                              every id the drag carries (multi-select); default [item.id]
  *   zoneAt(x, y, d, under) -> zone | null             zone = { el, key?, quiet?, ...whatever commit needs }; captured at release
  *                                                     quiet: a plain settle with no burst / pop (e.g. reordering within a column)
  *   mark?(zone, d) / unmark?(zone, d)                 highlight while hovering (default: .drop-target on zone.el)
@@ -81,8 +82,9 @@ function flingLootZone(d, under) {
 function flingLootCommit(z, d) {
   const src = allSources(state).find(s => s.id === z.srcId);
   if (!src) return;
-  addEntriesToSource(src.id, [d.item.id]);
-  toast(`Added "${findEntity(state, 'items', d.item.id)?.name}" to "${src.name}".`, { type: 'ok', timeout: 1800 });
+  addEntriesToSource(src.id, d.group);
+  const what = d.group.length > 1 ? plural(d.group.length, 'item') : `"${findEntity(state, 'items', d.item.id)?.name}"`;
+  toast(`Added ${what} to "${src.name}".`, { type: 'ok', timeout: 1800 });
 }
 
 /* ---------- the drag ---------- */
@@ -125,8 +127,9 @@ function flingMark(d, z) {
 
 function flingDown(e, tile, ctx) {
   const r = tile.getBoundingClientRect();
+  const item = ctx.item(tile);
   fl = {
-    ctx, tile, item: ctx.item(tile), pid: e.pointerId, started: false, samples: [], zone: null,
+    ctx, tile, item, group: ctx.group?.(item) || [item.id], others: [], pid: e.pointerId, started: false, samples: [], zone: null,
     sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, w: r.width, h: r.height,
   };
   addEventListener('pointermove', flingMove);
@@ -197,6 +200,13 @@ function flingStart(d) {
   const g = d.ghost = flingGhost(d.tile, d.w, d.h);
   flingPlace(d, d.sx - d.ox, d.sy - d.oy, 0, 1);
   d.tile.classList.add('dragging');
+  if (d.group.length > 1) { // carrying a multi-selection: a stacked ghost with a count, the other tiles fade too
+    g.classList.add('fly-stack');
+    g.insertAdjacentHTML('beforeend', `<span class="fly-count">${d.group.length}</span>`);
+    const ids = new Set(d.group);
+    d.others = $$(d.ctx.tile).filter(t => t !== d.tile && ids.has(t.dataset.id));
+    d.others.forEach(t => t.classList.add('dragging'));
+  }
   document.body.classList.add('fling-dragging');
   const frame = () => {
     if (fl !== d) return;
@@ -236,6 +246,7 @@ function flingRelease(d) {
 
 function flingFinish(d) {
   d.tile.classList.remove('dragging');
+  d.others.forEach(t => t.classList.remove('dragging'));
   const g = d.ghost;
   if (reduceMotion.matches) { g.remove(); return; }
   g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).onfinish = () => g.remove();
@@ -286,11 +297,12 @@ function flingReturn(d) {
   const tile = d.tile.isConnected ? d.tile : d.ctx.tileFor?.(d.item);
   const home = tile && flingVisibleRect(tile) && tile.getBoundingClientRect();
   if (!home || reduceMotion.matches) { flingFinish(d); return; }
+  d.others.forEach(t => t.classList.remove('dragging'));
   const x0 = d.x, y0 = d.y, r0 = d.rot, s0 = d.scale;
   flingTween(300, t => {
     const p = 1 - (1 - t) ** 3;
     flingPlace(d, x0 + (home.left - x0) * p, y0 + (home.top - y0) * p, r0 * (1 - p), s0 + (1 - s0) * p);
-  }, () => { d.tile.classList.remove('dragging'); d.ghost.remove(); });
+  }, () => { d.tile.classList.remove('dragging'); d.others.forEach(t => t.classList.remove('dragging')); d.ghost.remove(); });
 }
 
 /** Fly the ghost into a zone (a short settle when dropped, a spinning arc when thrown), then apply the change. */

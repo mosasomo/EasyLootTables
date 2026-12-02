@@ -6,6 +6,10 @@
   <title>Easy Loot Tables</title>
   <meta name="description" content="Sort and balance the loot systems of your game, tier-list style.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='17' rx='3' fill='%237c4dea'/%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8z' fill='%23a07bff'/%3E%3Crect x='3' y='14' width='26' height='3' fill='%233f1f94'/%3E%3Crect x='13' y='13' width='6' height='7' rx='1' fill='%23f1eaff'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0a0812">
   <script>
     // Apply the saved theme before first paint (no flash). No saved choice = the default dark glass theme.
     try { var t = localStorage.getItem('elt-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -52,6 +56,7 @@
   <main class="main">
     <section id="board" class="board" aria-label="Tier board"></section>
     <aside id="panel" class="panel" aria-label="Details"></aside>
+    <button id="panelPeek" class="panel-peek" hidden onclick="togglePanelHidden()" title="Show the details panel (I)"></button>
   </main>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -63,15 +68,19 @@
   <script src="js/io.js"></script>
   <script src="js/db.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/ui-select.js"></script>
   <script src="js/ui-board.js"></script>
   <script src="js/ui-panel.js"></script>
   <script src="js/ui-crafting.js"></script>
   <script src="js/ui-categorize.js"></script>
+  <script src="js/ai-suggest.js"></script>
   <script src="js/navigation.js"></script>
   <script src="js/ui-settings.js"></script>
   <script src="js/ui-dock.js"></script>
   <script src="js/ui-coldrag.js"></script>
+  <script src="js/ui-colsize.js"></script>
   <script src="js/ui-binds.js"></script>
   <script src="js/ui-dialogs.js"></script>
+  <script src="js/ui-colorpick.js"></script>
 </body>
 </html>

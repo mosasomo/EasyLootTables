@@ -15,6 +15,8 @@ Items, mobs, structures, biomes, categories and crafting recipes, all in one pla
 
 - **Tier-list boards** for Items, Mobs, Structures and Biomes. Sort tiles into columns you name yourself (Common / Rare / Boss …). Drag a column header to reorder columns.
 - **Drag, drop and throw.** Tiles lift up and lean as you drag them. Flick one and it keeps flying, spinning into the column you aimed at. The number keys (`1`–`9`, `0` / `X`) send the hovered tile there with a quick hop. ([How it works](docs/fling-drag.md))
+- **AI category suggestions.** On the Categorize tab, **Suggest categories** guesses a category for each uncategorized item, using its name, notes and recipe, your category names and descriptions, and the items you have already filed. Accept a guess by clicking it, or **Accept all** in one undo step. Sort the uncategorized items by how sure the AI is or by suggested category, or show only one suggested category or only the surest guesses, then accept just those. The AI model runs in your browser: it is downloaded once (22 MB, or 105 MB for the more accurate one) after you agree, and your items never leave your computer. The guesses are approximate, so it only shows the ones it is fairly sure about (adjustable in Settings).
+- **Color picker that knows your palette.** Picking a column or category color shows every color already in use (click one to reuse it), warns when the new color is close to an existing one, and has a toggleable heatmap that shows where the used colors sit on the color square and the hue bar, so you can find one that stands out.
 - **Crafting recipes.** Drag an item onto the crafting slot, then choose the ingredients for its recipe.
 - **Loot tables.** Each structure or mob has a weighted loot table with min–max quantity, an optional drop chance and free-text conditions per entry.
 - **Balance checks.** Every table shows each entry's real chance (weight ÷ total weight) and warns about problems: empty tables, one entry above 80%, identical weights, weight 0, min > max.
@@ -55,7 +57,11 @@ Rarity is a friendly name for a weight range: Common 50+, Uncommon 20–49, Rare
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 | `Ctrl+S` | Save now and create a snapshot |
 | `Ctrl+D` | Duplicate the selected tile |
-| `Del` | Delete the selected tile |
+| `Del` | Delete the selected tile(s) |
+| `Ctrl`+click / `Shift`+click | Add a tile to the selection / select every tile in between. Drag, `0`–`9` and `Del` then act on all selected tiles |
+| `Ctrl+A` | Select every shown tile on the board |
+| Drag a column's right edge | Resize the column (double-click the edge to reset) |
+| Double-click a column header | Enlarge the column to almost the full board; double-click again or `Esc` to shrink it |
 | `0`–`9` | Move the hovered (or selected) tile to that column / category |
 | `F2` / double-click | Rename |
 | `/` | Search |
@@ -78,7 +84,7 @@ Scrolling and panning can be tuned on the **Settings** tab.
 
 ## Tech
 
-Plain HTML, CSS and JavaScript, with no frameworks or dependencies. The scripts are classic `<script>` files rather than modules, so the app also runs from `file://`. Projects and pictures are stored in IndexedDB. The linked project file uses the File System Access API.
+Plain HTML, CSS and JavaScript, with no frameworks or dependencies. The one exception is optional: the AI category suggestions load [transformers.js](https://github.com/huggingface/transformers.js) from jsDelivr and a sentence-embedding model from Hugging Face, and only after you click **Suggest categories** and agree to the download. The scripts are classic `<script>` files rather than modules, so the app also runs from `file://`. Projects and pictures are stored in IndexedDB. The linked project file uses the File System Access API.
 
 ```
 index.html            page shell
@@ -94,6 +100,7 @@ js/ui-board.js        filters, tier boards, Balance tab
 js/ui-panel.js        side panel and loot table editor
 js/ui-crafting.js     Crafting tab
 js/ui-categorize.js   Categorize tab
+js/ai-suggest.js      AI category suggestions (in-browser embedding model, loaded on demand)
 js/navigation.js      smooth wheel scrolling, middle-click panning with momentum
 js/ui-settings.js     Settings tab
 js/ui-dock.js         Unsorted pane: docking and resizing

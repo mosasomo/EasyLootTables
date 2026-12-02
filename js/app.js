@@ -23,6 +23,9 @@ const ui = {
   filters: { cats: new Set(), q: '', source: '', wMin: 0, wMax: null },
   panelWide: false,
   balanceOnlyProblems: false,
+  czSuggest: null, // AI category suggestions: Map<itemId, { catId, p }> (not saved)
+  czAiBusy: null,  // progress text while the AI runs
+  czView: { sort: 'order', show: 'all', min: 0 }, // Uncategorized pane: sort / filter by the AI suggestions
 };
 
 function ix() { if (_ixVer !== version) { _ix = buildIndex(state); _ixVer = version; } return _ix; }
@@ -88,6 +91,7 @@ function ensureSelectionValid() {
   if (ui.filters.source && !(sourcesForFilter(state, ui.filters.source) || []).length && !ui.filters.source.startsWith('biome:')) ui.filters.source = '';
   if (ui.filters.source.startsWith('biome:') && !findEntity(state, 'biomes', ui.filters.source.slice(6))) ui.filters.source = '';
   for (const c of [...ui.filters.cats]) if (c !== 'none' && !state.categories.some(x => x.id === c)) ui.filters.cats.delete(c);
+  pruneMulti();
 }
 
 /* ---------- pictures ---------- */
@@ -304,6 +308,8 @@ async function loadProject(s, opts = {}) {
   await loadImagesFor(state);
   resetHistory();
   ui.selected = null;
+  ui.czSuggest = null;
+  czResetView();
   resetFilters(false);
   save.dirty = !!opts.dirty; save.error = null; save.lastAutoBackup = 0;
   version++;
@@ -423,8 +429,34 @@ function renderTabs() {
     else c.textContent = counts[t];
   });
 }
+/** The number-key binds of the current tab, shown in the filter bar: 0 / X = the first pane, 1–9 = categories
+    (Categorize) or board columns. Clicking one files the selected tile(s) there. */
+function bindTargets() {
+  if (ui.tab === 'categorize') return [{ id: CZ_NONE, name: 'Uncategorized', color: '' }, ...state.categories];
+  if (KIND_PLURAL[ui.tab]) return [{ id: null, name: 'Unsorted', color: '' }, ...state.columns[ui.tab]];
+  return [];
+}
+function renderTabBinds() {
+  const el = $('#tabBinds');
+  if (!el) return;
+  const what = ui.tab === 'categorize' ? 'category' : 'column';
+  el.innerHTML = bindTargets().slice(0, 10).map((c, i) =>
+    `<button class="tb" data-bind="${i}" style="--c:${esc(c.color || 'var(--muted)')}" title="Press ${i}${i ? '' : ' or X'} over a tile to move it to this ${what} · click to move the selected tile(s)"><kbd>${i}</kbd><span>${esc(c.name)}</span></button>`).join('');
+}
+/** Move the selected tile(s) to bind n (same as pressing n with nothing hovered). */
+function fileSelectionToBind(n) {
+  const kind = ui.tab === 'categorize' ? 'items' : ui.tab;
+  if (ui.selected?.kind !== kind) { toast('Select a tile first, or hover one and press the number key.', { timeout: 2500 }); return; }
+  const t = bindTargets()[n];
+  if (!t) return;
+  const ids = selIds(), id = ui.selected.id;
+  if (ui.tab === 'categorize') flingHop(boardTile(id), () => ids.length > 1 ? czSetCategoryMany(ids, t.id) : czSetCategory(id, t.id, true), () => boardTile(id));
+  else flingHop(boardTile(id), () => moveGroupToColumn(kind, ids, t.id), () => boardTile(id));
+}
+
 function setTab(t) {
   ui.tab = t;
+  clearMulti();
   if (t === 'crafting' || t === 'settings') ui.selected = null; // these pages have no side panel
   renderFilterbar();
   render();
@@ -432,6 +464,8 @@ function setTab(t) {
 }
 function select(kind, id, opts = {}) {
   ui.selected = id ? { kind, id } : null;
+  clearMulti(); // a plain selection replaces any multi-selection (Ctrl/Shift+click: selectClick in js/ui-select.js)
+  ui.anchor = id || null;
   if (opts.switchTab && kind !== ui.tab) { setTab(kind); return; }
   renderBoard();
   renderPanel();
@@ -465,7 +499,7 @@ function hoveredEntity(kind) {
 function renameEntity(kind, id) {
   const ent = findEntity(state, kind, id);
   if (!ent) return;
-  if (ui.tab === 'crafting' || ui.tab === 'settings') {
+  if (ui.tab === 'crafting' || ui.tab === 'settings' || prefs.panelHidden) {
     promptDialog({ title: `Rename ${KIND_LABEL[kind].toLowerCase()}`, label: 'Name', value: ent.name, okLabel: 'Rename' }).then(r => {
       const v = r?.value.trim();
       if (v && v !== ent.name) act(`Rename to "${v}"`, s => { findEntity(s, kind, id).name = v; });
@@ -489,10 +523,13 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
   if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return; }
   if (mod && k === 'd' && ui.selected) { e.preventDefault(); duplicateSelected(); return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && ui.selected) { e.preventDefault(); requestDelete(ui.selected.kind, ui.selected.id); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && ui.selected) { e.preventDefault(); requestDeleteGroup(ui.selected.kind, selIds()); return; }
+  if (mod && k === 'a' && !e.shiftKey && (ui.tab === 'categorize' || KIND_PLURAL[ui.tab])) { if (selectAllShown()) e.preventDefault(); return; }
   if (e.key === 'Escape' && ui.selected) { select(null, null); return; }
   if (k === '/' && !mod) { e.preventDefault(); $('#search')?.focus(); return; }
   if (mod || e.altKey) return;
+  // I: hide / show the details panel.
+  if (k === 'i') { e.preventDefault(); togglePanelHidden(); return; }
   // F2: rename the hovered thing (or the selected one).
   if (e.key === 'F2') {
     const t = hoveredEntity() || ui.selected;
@@ -510,14 +547,17 @@ document.addEventListener('keydown', e => {
       if (!target || !cat) return;
       e.preventDefault();
       // via the selection: move on to the next uncategorized item. flingHop: a quick spinning hop into the column.
-      flingHop(boardTile(target.id), () => czSetCategory(target.id, cat, !hov), () => boardTile(target.id));
+      // A tile that is part of a multi-selection takes the whole selection with it.
+      const ids = groupFor('items', target.id);
+      flingHop(boardTile(target.id), () => ids.length > 1 ? czSetCategoryMany(ids, cat) : czSetCategory(target.id, cat, !hov), () => boardTile(target.id));
     } else if (KIND_PLURAL[ui.tab]) {
       const kind = ui.tab;
       const target = hoveredEntity(kind) || (ui.selected?.kind === kind ? ui.selected : null);
       const col = n === 0 ? null : state.columns[kind][n - 1]?.id;
       if (!target || col === undefined) return;
       e.preventDefault();
-      flingHop(boardTile(target.id), () => moveToColumn(kind, target.id, col), () => boardTile(target.id));
+      const ids = groupFor(kind, target.id);
+      flingHop(boardTile(target.id), () => ids.length > 1 ? moveGroupToColumn(kind, ids, col) : moveToColumn(kind, target.id, col), () => boardTile(target.id));
     }
   }
 });
@@ -559,6 +599,8 @@ async function init() {
   initSettings();
   initDock();
   initColumnDrag();
+  initMultiSelect();
+  initColumnSize();
 
   try { const t = localStorage.getItem('elt-tab'); if (t && ['items', 'categorize', 'mobs', 'structures', 'biomes', 'crafting', 'balance', 'settings'].includes(t)) ui.tab = t; } catch {}
 
