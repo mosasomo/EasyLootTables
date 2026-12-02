@@ -13,18 +13,17 @@ Items, mobs, structures, biomes, categories and crafting recipes, all in one pla
 
 ## Features
 
-- **Tier-list boards** for Items, Mobs, Structures and Biomes. Sort tiles into columns you name yourself (Common / Rare / Boss …). Drag a column header to reorder columns, drag its right edge to resize it, or double-click the header to enlarge it to almost the full board.
-- **Multi-select.** `Ctrl`+click tiles to pick several, `Shift`+click to take every tile in between, or `Ctrl+A` for all shown tiles. Drag, throw, number keys and `Del` then act on the whole selection in one undo step.
-- **Drag, drop and throw.** Tiles lift up and lean as you drag them. Flick one and it keeps flying, spinning into the column you aimed at. The number keys (`1`–`9`, `0` / `X`) send the hovered tile there with a quick hop; the filter bar shows which key goes where, and clicking one of those chips moves the selected tiles. ([How it works](docs/fling-drag.md))
-- **AI category suggestions.** On the Categorize tab, **Suggest categories** guesses a category for each uncategorized item, using its name, notes and recipe, your category names and descriptions, and the items you have already filed. Accept a guess by clicking it, **Accept all** in one undo step, or select some items and **Accept selected**. Sort the uncategorized items by how sure the AI is or by suggested category, or show only one suggested category or only the surest guesses, then accept just those. The AI model runs in your browser: it is downloaded once (22 MB, or 105 MB for the more accurate one) after you agree, and your items never leave your computer. The guesses are approximate, so it only shows the ones it is fairly sure about (adjustable in Settings).
-- **Color picker that knows your palette.** Picking a column or category color shows every color already in use (click one to reuse it), warns when the new color is close to an existing one, and has a toggleable heatmap that shows where the used colors sit on the color square and the hue bar, so you can find one that stands out.
-- **Details panel** for the selected tile: name, picture, category, column, notes (collapsible), loot table and recipe. Hide it with `I` to give the board the full width; a tab on the right edge brings it back.
-- **Crafting recipes.** Drag an item onto the crafting slot, then choose the ingredients for its recipe.
-- **Loot tables.** Each structure or mob has a weighted loot table with min–max quantity, an optional drop chance and free-text conditions per entry.
-- **Balance checks.** Every table shows each entry's real chance (weight ÷ total weight) and warns about problems: empty tables, one entry above 80%, identical weights, weight 0, min > max.
-- **Pictures.** Drop a folder of images onto a column to create one tile per image, named after the file.
-- **Export** to JSON, CSV or Markdown. The JSON explains its own schema and probability math, so you can hand it to an AI chat, have it edit the file, and **import** it back. The import validates the file and previews every change before applying it.
-- **Safe by default.** Every change auto-saves in the browser, with undo/redo for everything, snapshots, automatic backups, and an optional linked project file that updates on every change in Chrome or Edge.
+- **Tier-list boards** for items, mobs, structures and biomes. Reorder, resize or enlarge columns.
+- **Multi-select** with `Ctrl` / `Shift`+click.
+- **Drag and throw** tiles, or file them with number keys. ([How it works](docs/fling-drag.md))
+- **AI category suggestions**, run locally in your browser.
+- **Color picker** showing used colors, with a heatmap.
+- **Crafting recipes.**
+- **Weighted loot tables** with quantities, drop chances and conditions.
+- **Balance checks** with real drop chances and warnings.
+- **Pictures:** drop images to create tiles.
+- **Export / import** JSON, CSV or Markdown (AI-friendly JSON).
+- **Auto-save**, undo/redo, snapshots and backups.
 
 
 https://github.com/user-attachments/assets/da0e47fe-57b1-48c6-9fba-c928142580b0
@@ -79,13 +78,12 @@ Scrolling and panning can be tuned on the **Settings** tab.
 
 ## What's new since 2.0.0
 
-- **Multi-select** with `Ctrl`+click, `Shift`+click and `Ctrl+A`; move, throw, file and delete many tiles at once.
-- **Resizable columns** (drag the right edge, saved per column) and **double-click a header** to enlarge a column.
-- **New color picker** with the colors already used on the current tab, a "close to" warning and a toggleable heatmap.
-- **Hideable details panel** (`I`) and a collapsible notes field.
-- **Number-key chips** in the filter bar that show each column's or category's key.
-- **AI category suggestions** with **Accept selected**.
-- App manifest and icons.
+- Multi-select
+- Resizable, enlargeable columns
+- New color picker with heatmap
+- Hideable details panel (`I`)
+- Number-key chips in the filter bar
+- AI suggestions: Accept selected
 
 ## What's new in 2.0.0
 
