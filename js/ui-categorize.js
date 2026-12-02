@@ -122,17 +122,13 @@ async function czRunSuggest() {
   const open = state.items.filter(it => czCatOf(it) === CZ_NONE).length;
   if (!open) { toast('Every item already has a category.', { timeout: 2500 }); return; }
   if (state.categories.length < 2) { toast('Add at least two categories for the AI to choose between.', { timeout: 4000 }); return; }
-  const m = aiModel();
-  if (prefs.aiConsent !== m.id) {
-    const ok = await confirmDialog({
-      title: 'Download the AI model?',
-      html: `<p>Category suggestions use an AI model that runs <b>in this browser</b>. The first time, about <b>${m.mb} MB</b> is downloaded from jsDelivr and Hugging Face; after that, your browser keeps a copy.</p>
-        <p>Your item names and notes never leave this computer. Suggestions are guesses: nothing is moved until you accept them.</p>`,
-      okLabel: 'Download and suggest',
-    });
-    if (!ok) return;
-    setPref('aiConsent', m.id);
+  if (prefs.aiConsent !== aiModel().id) {
+    const key = await czPickModel();
+    if (!key) return;
+    setPref('aiModel', key);
+    setPref('aiConsent', AI_MODELS[key].id);
   }
+  const m = aiModel();
   czAiLabel('Loading AI…');
   renderBoard();
   // Work on a copy of the project as it is now: the user can keep editing (or switch projects) while the AI runs.
@@ -166,6 +162,22 @@ function czAcceptSelected() {
   const list = ids.map(id => findEntity(state, 'items', id)).filter(Boolean).map(it => [it, czSuggestion(it)]).filter(([, g]) => g);
   return list.length ? list : null;
 }
+/** Before the first download: let the user pick which model to use (and download). Resolves to its key, or null. */
+function czPickModel() {
+  return new Promise(resolve => {
+    const btn = ([k, m]) => `<button class="btn ${k === prefs.aiModel ? 'primary' : ''}" data-model="${k}">${icon('download')}${esc(m.label)} · ${m.mb} MB</button>`;
+    openModal({
+      title: 'Download an AI model?', cls: 'small',
+      body: `<p>Suggestions use an AI model that runs <b>in this browser</b>. It downloads once from jsDelivr and Hugging Face; your browser keeps a copy.</p>
+        <p><b>Fast</b> is smaller and quicker. <b>Accurate</b> makes better guesses.</p>
+        <p class="muted small">Your items never leave this computer. You can change the model later in Settings.</p>`,
+      footer: `<span class="spacer"></span><button class="btn" data-close>Cancel</button>${Object.entries(AI_MODELS).map(btn).join('')}`,
+      onClick: (e, api) => { const b = e.target.closest('[data-model]'); if (b) api.close(b.dataset.model); },
+      onClose: r => resolve(r || null),
+    });
+  });
+}
+
 /** What Accept all files: the selected items while several with suggestions are selected, else every suggestion,
     or only the shown ones while the pane is filtered. */
 function czAcceptList() {
