@@ -1,70 +1,69 @@
 # Easy Loot Tables
 
-A tier-list style app for sorting and balancing the loot systems in your game.
+A browser app for game designers to plan and balance the loot systems of a game, tier-list style. It covers items, mobs, structures, biomes and crafting recipes.
 
-**To start:** open `index.html` in Chrome or Edge. There's nothing to install and it works offline. Firefox and Safari work too, but they can't keep a linked project file updated automatically.
+No install, no build step, no server: open `index.html` and start working. Everything runs locally in your browser and works offline.
 
-## How it fits together
+![Crafting page](docs/crafting.png)
 
-| Thing | What it is |
-|---|---|
-| **Biomes** | The areas of your game. |
-| **Items** | Defined once, each with a category (Food, Potion, Weapon…). |
-| **Structures / Mobs** | *Loot sources.* Each one belongs to one or more biomes and owns a **loot table**. |
-| **Loot entry** | One item in one loot table, with its own rarity (weight), min–max quantity, optional drop chance and optional conditions. |
+## Features
 
-Every tab is a board of columns. Drag tiles between columns, use the arrows to reorder columns, and add or rename them as you like. Drop picture files onto a column to create one tile per picture, named after the file. Drop a single picture onto a tile to change its picture.
+- **Tier-list boards** for Items, Mobs, Structures and Biomes. Drag tiles between columns you name yourself (Common / Rare / Boss …).
+- **Loot tables.** Each structure or mob has a weighted loot table with min–max quantity, an optional drop chance and free-text conditions per entry.
+- **Balance checks.** Every table shows each entry's real chance (weight ÷ total weight) and warns about problems: empty tables, one entry above 80%, identical weights, weight 0, min > max.
+- **Crafting recipes.** Pick an item, then drag ingredients into its recipe and set quantities and how many one craft makes.
+- **Pictures.** Drop a folder of images onto a column to create one tile per image, named after the file.
+- **Export** to JSON, CSV or Markdown. The JSON explains its own schema and probability math, so you can hand it to an AI chat, have it edit the file, and **import** it back. The import validates the file and previews every change before applying it.
+- **Safe by default.** Every change auto-saves in the browser, with undo/redo for everything, snapshots, automatic backups, and an optional linked project file that updates on every change in Chrome or Edge.
+- Light and dark theme, keyboard shortcuts, and several projects side by side.
 
-To fill a loot table, select a structure or mob. Then use **Add items**, or switch to the Items tab and drag item tiles into the table. The table stays open in the panel while you drag.
+## Getting started
 
-## How probability works
+```bash
+git clone https://github.com/mosasomo/EasyLootTables.git
+cd EasyLootTables
+```
 
-On each roll a source picks **one** entry. The chance of an entry is its weight ÷ the table's total weight. Rarity is the name for a range of weights:
+Then open `index.html` in a browser. Chrome or Edge is recommended. Firefox and Safari work too, but they can't keep a linked project file updated automatically.
 
-| Rarity | Weight |
-|---|---|
-| Common | 50+ |
-| Uncommon | 20–49 |
-| Rare | 8–19 |
-| Epic | 3–7 |
-| Legendary | above 0, up to 2 |
+On first launch a sample project shows how everything fits together. Create your own from the project menu (top left).
 
-The optional **drop chance** is an extra roll after the entry is picked, so the overall chance = chance × drop chance.
+## How the loot math works
 
-The **Balance** tab and the balance box on each table warn about these problems:
-- an empty table
-- one entry taking more than 80% of the table
-- all entries having the same rarity
-- a weight of 0
-- min quantity larger than max
-
-## Saving and safety
-
-- **Auto-save:** every change is saved in the browser (IndexedDB) less than a second after you make it. The indicator at the top shows the save state.
-- **Save / Ctrl+S:** saves right away and creates a snapshot.
-- **Backups:** auto-save backups are taken at most once a minute. The last 30 are kept by default, and you can change that in Project settings. Manual snapshots are kept until you delete them. A safety backup is made before every import or restore.
-- **Project file:** go to *Projects → Save to file…* to get a `.loot.json` file with all pictures embedded. In Chrome or Edge the file stays linked and is updated automatically. *Open file…* reopens it on any computer.
-- **Undo / Redo:** Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) work for everything, including imports and restores. Deletes also show an Undo button in a toast message.
-
-## Export and import (AI round trip)
-
-- **JSON** is laid out as project → biomes → structures/mobs → loot entries. A metadata block at the top explains the schema, the probability math, the rarity levels and the categories, so an AI can understand the file with no extra context.
-- **CSV** has one row per loot entry, for spreadsheets.
-- **Markdown** has readable tables you can paste into an AI chat.
-
-To use the round trip: export JSON, have an AI edit it, then **Import** it back. The file is validated first, with specific errors such as *"Biome "Desert" › Structure "Desert Temple" › entry 12 references an item "Golden Pear" that doesn't exist"*. Then you choose **Replace**, **Merge** or **New project**, and you see a preview of every change before anything is applied.
-
-## Files
+Each roll of a loot table picks **one** entry, weighted by its weight:
 
 ```
-index.html        page shell
-css/app.css       styles (light and dark themes)
-js/util.js        constants, rarity bands, helpers, icons
-js/model.js       data model, balance math (pure functions)
-js/io.js          JSON/CSV/Markdown export, import validation, merge, diff
-js/db.js          IndexedDB wrapper
-js/app.js         state, undo/redo, autosave, backups, file linking, init
-js/ui-board.js    filters, tier board, drag & drop, Balance tab
-js/ui-panel.js    detail panel, loot table editor
-js/ui-dialogs.js  toasts and dialogs (projects, backups, import, export…)
+chance         = weight ÷ total weight of the table
+overall chance = chance × drop chance (if the entry has one)
+```
+
+Rarity is a friendly name for a weight range: Common 50+, Uncommon 20–49, Rare 8–19, Epic 3–7, Legendary above 0 up to 2.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+| `Ctrl+S` | Save now and create a snapshot |
+| `Ctrl+D` | Duplicate the selected tile |
+| `Del` | Delete the selected tile |
+| `/` | Search |
+| `Esc` | Close the side panel |
+
+## Tech
+
+Plain HTML, CSS and JavaScript, with no frameworks or dependencies. The scripts are classic `<script>` files rather than modules, so the app also runs from `file://`. Projects and pictures are stored in IndexedDB. The linked project file uses the File System Access API.
+
+```
+index.html          page shell
+css/app.css         styles (light and dark themes)
+js/util.js          constants, rarity bands, helpers, icons
+js/model.js         data model and balance math (pure functions)
+js/io.js            JSON / CSV / Markdown export, import validation, merge, diff
+js/db.js            IndexedDB wrapper
+js/app.js           state, undo/redo, autosave, backups, file linking, init
+js/ui-board.js      filters, tier boards, drag & drop, Balance tab
+js/ui-panel.js      side panel and loot table editor
+js/ui-crafting.js   Crafting tab
+js/ui-dialogs.js    toasts and dialogs (projects, backups, import, export…)
 ```
