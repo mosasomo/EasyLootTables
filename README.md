@@ -13,10 +13,12 @@ Items, mobs, structures, biomes, categories and crafting recipes, all in one pla
 
 ## Features
 
-- **Tier-list boards** for Items, Mobs, Structures and Biomes. Sort tiles into columns you name yourself (Common / Rare / Boss …). Drag a column header to reorder columns.
-- **Drag, drop and throw.** Tiles lift up and lean as you drag them. Flick one and it keeps flying, spinning into the column you aimed at. The number keys (`1`–`9`, `0` / `X`) send the hovered tile there with a quick hop. ([How it works](docs/fling-drag.md))
-- **AI category suggestions.** On the Categorize tab, **Suggest categories** guesses a category for each uncategorized item, using its name, notes and recipe, your category names and descriptions, and the items you have already filed. Accept a guess by clicking it, or **Accept all** in one undo step. Sort the uncategorized items by how sure the AI is or by suggested category, or show only one suggested category or only the surest guesses, then accept just those. The AI model runs in your browser: it is downloaded once (22 MB, or 105 MB for the more accurate one) after you agree, and your items never leave your computer. The guesses are approximate, so it only shows the ones it is fairly sure about (adjustable in Settings).
+- **Tier-list boards** for Items, Mobs, Structures and Biomes. Sort tiles into columns you name yourself (Common / Rare / Boss …). Drag a column header to reorder columns, drag its right edge to resize it, or double-click the header to enlarge it to almost the full board.
+- **Multi-select.** `Ctrl`+click tiles to pick several, `Shift`+click to take every tile in between, or `Ctrl+A` for all shown tiles. Drag, throw, number keys and `Del` then act on the whole selection in one undo step.
+- **Drag, drop and throw.** Tiles lift up and lean as you drag them. Flick one and it keeps flying, spinning into the column you aimed at. The number keys (`1`–`9`, `0` / `X`) send the hovered tile there with a quick hop; the filter bar shows which key goes where, and clicking one of those chips moves the selected tiles. ([How it works](docs/fling-drag.md))
+- **AI category suggestions.** On the Categorize tab, **Suggest categories** guesses a category for each uncategorized item, using its name, notes and recipe, your category names and descriptions, and the items you have already filed. Accept a guess by clicking it, **Accept all** in one undo step, or select some items and **Accept selected**. Sort the uncategorized items by how sure the AI is or by suggested category, or show only one suggested category or only the surest guesses, then accept just those. The AI model runs in your browser: it is downloaded once (22 MB, or 105 MB for the more accurate one) after you agree, and your items never leave your computer. The guesses are approximate, so it only shows the ones it is fairly sure about (adjustable in Settings).
 - **Color picker that knows your palette.** Picking a column or category color shows every color already in use (click one to reuse it), warns when the new color is close to an existing one, and has a toggleable heatmap that shows where the used colors sit on the color square and the hue bar, so you can find one that stands out.
+- **Details panel** for the selected tile: name, picture, category, column, notes (collapsible), loot table and recipe. Hide it with `I` to give the board the full width; a tab on the right edge brings it back.
 - **Crafting recipes.** Drag an item onto the crafting slot, then choose the ingredients for its recipe.
 - **Loot tables.** Each structure or mob has a weighted loot table with min–max quantity, an optional drop chance and free-text conditions per entry.
 - **Balance checks.** Every table shows each entry's real chance (weight ÷ total weight) and warns about problems: empty tables, one entry above 80%, identical weights, weight 0, min > max.
@@ -63,6 +65,8 @@ Rarity is a friendly name for a weight range: Common 50+, Uncommon 20–49, Rare
 | Drag a column's right edge | Resize the column (double-click the edge to reset) |
 | Double-click a column header | Enlarge the column to almost the full board; double-click again or `Esc` to shrink it |
 | `0`–`9` | Move the hovered (or selected) tile to that column / category |
+| Click a number chip in the filter bar | Move the selected tile(s) to that column / category |
+| `I` | Hide / show the details panel |
 | `F2` / double-click | Rename |
 | `/` | Search |
 | `?` | Show all shortcuts |
@@ -72,6 +76,16 @@ Rarity is a friendly name for a weight range: Common 50+, Uncommon 20–49, Rare
 | `Shift`+wheel | Scroll sideways |
 
 Scrolling and panning can be tuned on the **Settings** tab.
+
+## What's new since 2.0.0
+
+- **Multi-select** with `Ctrl`+click, `Shift`+click and `Ctrl+A`; move, throw, file and delete many tiles at once.
+- **Resizable columns** (drag the right edge, saved per column) and **double-click a header** to enlarge a column.
+- **New color picker** with the colors already used on the current tab, a "close to" warning and a toggleable heatmap.
+- **Hideable details panel** (`I`) and a collapsible notes field.
+- **Number-key chips** in the filter bar that show each column's or category's key.
+- **AI category suggestions** with **Accept selected**.
+- App manifest and icons.
 
 ## What's new in 2.0.0
 
@@ -103,8 +117,11 @@ js/ui-categorize.js   Categorize tab
 js/ai-suggest.js      AI category suggestions (in-browser embedding model, loaded on demand)
 js/navigation.js      smooth wheel scrolling, middle-click panning with momentum
 js/ui-settings.js     Settings tab
+js/ui-select.js       multi-select (Ctrl / Shift+click), moving and deleting many tiles
 js/ui-dock.js         Unsorted pane: docking and resizing
 js/ui-coldrag.js      reordering columns by dragging their headers
+js/ui-colsize.js      column widths and enlarging a column
+js/ui-colorpick.js    color picker with used colors and heatmap
 js/ui-binds.js        shortcuts dialog
 js/ui-dialogs.js      toasts and dialogs (projects, backups, import, export…)
 docs/fling-drag.md    spec of the drag / throw feel, detailed enough to rebuild it
