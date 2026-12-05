@@ -14,12 +14,9 @@ Items, mobs, structures, biomes, categories and crafting recipes, all in one pla
 ## Features
 
 - **Tier-list boards** for items, mobs, structures and biomes. Reorder, resize or enlarge columns.
-- **Multi-select** with `Ctrl` / `Shift`+click.
-- **Drag and throw** tiles, or file them with number keys. ([How it works](docs/fling-drag.md))
+- **Decent loot tables** with groups, weights, And/Or systems.
 - **AI category suggestions**, run locally in your browser.
-- **Color picker** showing used colors, with a heatmap.
 - **Crafting recipes.**
-- **Weighted loot tables** with quantities, drop chances and conditions.
 - **Balance checks** with real drop chances and warnings.
 - **Pictures:** drop images to create tiles.
 - **Export / import** JSON, CSV or Markdown (AI-friendly JSON).
