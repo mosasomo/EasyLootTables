@@ -33,7 +33,7 @@ git clone https://github.com/mosasomo/EasyLootTables.git
 cd EasyLootTables
 ```
 
-Then open `index.html` in a browser. Chrome or Edge is recommended. Firefox and Safari work too, but they can't keep a linked project file updated automatically.
+Then open `index.html` in a browser. Chrome-based or Edge is recommended. Firefox and Safari work too, but they can't keep a linked project file updated automatically.
 
 On first launch a sample project shows how everything fits together. Create your own from the project menu (top left).
 
